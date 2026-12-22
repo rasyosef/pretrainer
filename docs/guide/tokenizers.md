@@ -18,7 +18,7 @@ pretrainer does not build a tokenizer from nothing. It takes a **base tokenizer*
 | `bert-uncased` | WordPiece, uncased | `google-bert/bert-base-uncased` | 512 | `[CLS] … [SEP]`, `[MASK]`, `[PAD]` |
 
 ```bash
-pretrainer tokenizer train --model-type roberta --subsets swh_Latn --vocab-size 32000
+pretrainer tokenizer train --dataset roneneldan/TinyStories --model-type roberta --vocab-size 16384
 ```
 
 !!! warning "`bert-uncased` strips diacritics"
@@ -29,7 +29,7 @@ pretrainer tokenizer train --model-type roberta --subsets swh_Latn --vocab-size 
 `--base-tokenizer` overrides the preset with any **fast** tokenizer, given as a Hub id or a local path. The tokenizer must ship a `tokenizer.json`.
 
 ```bash
-pretrainer tokenizer train --base-tokenizer FacebookAI/xlm-roberta-base --subsets swh_Latn
+pretrainer tokenizer train --dataset roneneldan/TinyStories --base-tokenizer FacebookAI/xlm-roberta-base --vocab-size 16384
 ```
 
 `--model-max-length` overrides the preset's maximum length. The tokenizer stores this value, and models built from it will use it.
@@ -39,7 +39,7 @@ pretrainer tokenizer train --base-tokenizer FacebookAI/xlm-roberta-base --subset
 `--vocab-size` sets the size of the vocabulary. The default is `50368`, which is ModernBERT's.
 
 - Use a **multiple of 64**. Embedding matrices whose size is a multiple of 64 run faster on GPUs, and pretrainer logs a warning otherwise. `training_stats.json` records both the real size and `vocab_size_padded_to_64`.
-- Rough guide: 32k is a common size for a few languages. Larger multilingual models use 50k to 65k. AfriModernBERT uses 65,024 for 16 languages.
+- Rough guide: a simple single-language corpus such as TinyStories needs only about 8k tokens. 32k is a common size for a few languages, and larger multilingual models use 50k to 65k ([AfriModernBERT](../afrimodernbert.md) uses 65,024 for 16 languages).
 - The final vocab can be slightly smaller than requested if the corpus is too small to learn that many merges.
 
 `--min-frequency` (default `2`) is the minimum number of times a pair must occur before it can become a merge.
@@ -47,17 +47,17 @@ pretrainer tokenizer train --base-tokenizer FacebookAI/xlm-roberta-base --subset
 ## Extra special tokens
 
 ```bash
-pretrainer tokenizer train --subsets swh_Latn --special-tokens "<lang_swh>,<lang_amh>"
+pretrainer tokenizer train --dataset roneneldan/TinyStories --special-tokens "[unused0],[unused1]"
 ```
 
 The new tokens are added on top of the base tokenizer's own special tokens.
 
 ## Data options
 
-The tokenizer reads data the same way `data prepare` does: FineWeb-2 by default, or any Hub dataset or local files, with per-language caps and upsampling. See [Choosing your data](datasets.md).
+The tokenizer reads data the same way `data prepare` does: TinyStories by default, or any Hub dataset (such as multilingual FineWeb-2) or local files, with per-subset caps and upsampling. See [Choosing your data](datasets.md).
 
 !!! tip "How much data?"
-    A tokenizer does not need the whole corpus. A few hundred thousand documents per language is usually plenty. Cap each language with `--max-docs`, and upsample the small ones so they are not drowned out.
+    A tokenizer does not need the whole corpus. A few hundred thousand documents per language is usually plenty. Cap each subset with `--max-docs`, and in a multilingual mix, upsample the small languages so they are not drowned out.
 
 `--batch-size` (default `1000`) is the number of documents passed to the trainer at once. Lower it if you run out of memory with very long documents, or use `--max-chars-per-doc`.
 
@@ -81,16 +81,13 @@ See [Output files](../reference/outputs.md#training_statsjson) for the stats for
 === "Small test run"
 
     ```bash
-    pretrainer tokenizer train --subsets swh_Latn --vocab-size 8192 --max-docs 5000 -o out/tok-test
+    pretrainer tokenizer train --dataset roneneldan/TinyStories --vocab-size 8192 --max-docs 5000 -o out/tok-test
     ```
 
-=== "Several languages, balanced"
+=== "All of TinyStories"
 
     ```bash
-    pretrainer tokenizer train \
-        --subsets swh_Latn,amh_Ethi,hau_Latn,lug_Latn \
-        --vocab-size 50368 --max-docs 300000 \
-        --upsample-tiers 50000:3,150000:2
+    pretrainer tokenizer train --dataset roneneldan/TinyStories --vocab-size 16384 --no-streaming --num-proc 8
     ```
 
 === "Local files, RoBERTa"
@@ -103,7 +100,7 @@ See [Output files](../reference/outputs.md#training_statsjson) for the stats for
 === "Train and push"
 
     ```bash
-    pretrainer tokenizer train --subsets swh_Latn --push-to-hub --hub-repo-id you/swahili-tokenizer
+    pretrainer tokenizer train --dataset roneneldan/TinyStories --max-docs 500000 --vocab-size 8192 --push-to-hub --hub-repo-id you/tinystories-tokenizer
     ```
 
 Every flag is listed in the [CLI reference](../reference/cli.md#pretrainer-tokenizer-train).

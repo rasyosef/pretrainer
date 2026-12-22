@@ -44,9 +44,9 @@ $ pretrainer tokenizer [OPTIONS] COMMAND [ARGS]...
 
 ### `pretrainer tokenizer train`
 
-Train a new tokenizer on a (streamed) dataset, fineweb-2 by default.
+Train a new tokenizer on a (streamed) dataset, TinyStories by default.
 
-Example: pretrainer tokenizer train --subsets swh_Latn,amh_Ethi --vocab-size 32768 --max-docs 100000
+Example: pretrainer tokenizer train --dataset roneneldan/TinyStories --vocab-size 8192 --max-docs 100000
 
 **Usage**:
 
@@ -64,8 +64,8 @@ $ pretrainer tokenizer train [OPTIONS]
 * `--model-max-length <int>`: Max sequence length stored in the tokenizer. Default: from preset.
 * `--special-tokens <str>`: Comma-separated extra special tokens to add.
 * `--batch-size <int>`: Documents per batch fed to the trainer.
-* `--dataset <str>`: HF dataset id, or text/json/parquet/csv with --data-files.
-* `--subsets, --languages <str>`: Comma-separated dataset configs, e.g. swh_Latn,amh_Ethi.
+* `--dataset <str>`: HF dataset id, or text/json/parquet/csv with --data-files. Default: roneneldan/TinyStories.
+* `--subsets, --languages <str>`: Comma-separated dataset configs, e.g. FineWeb-2 languages swh_Latn,amh_Ethi.
 * `--data-files <list[str]>`: Data file(s)/glob(s) for builder datasets. Repeatable.
 * `--split <str>`: Dataset split.
 * `--text-column <str>`: Column holding the text.
@@ -125,7 +125,7 @@ $ pretrainer data [OPTIONS] COMMAND [ARGS]...
 
 Tokenize a (streamed) dataset and pack it into fixed-length chunks, one dataset per size.
 
-Example: pretrainer data prepare --tokenizer ./tokenizer --subsets swh_Latn,amh_Ethi --chunk-sizes 128,512
+Example: pretrainer data prepare --dataset roneneldan/TinyStories --tokenizer ./tokenizer --max-docs 100000 --chunk-sizes 128,512
 
 **Usage**:
 
@@ -142,8 +142,8 @@ $ pretrainer data prepare [OPTIONS]
 * `--validation-size <float>`: Fraction of chunks held out as a validation split.
 * `--batch-size <int>`: Documents per tokenize/pack batch.
 * `--num-proc <int>`: Processes for tokenizing and packing.
-* `--dataset <str>`: HF dataset id, or text/json/parquet/csv with --data-files.
-* `--subsets, --languages <str>`: Comma-separated dataset configs, e.g. swh_Latn,amh_Ethi.
+* `--dataset <str>`: HF dataset id, or text/json/parquet/csv with --data-files. Default: roneneldan/TinyStories.
+* `--subsets, --languages <str>`: Comma-separated dataset configs, e.g. FineWeb-2 languages swh_Latn,amh_Ethi.
 * `--data-files <list[str]>`: Data file(s)/glob(s) for builder datasets. Repeatable.
 * `--split <str>`: Dataset split.
 * `--text-column <str>`: Column holding the text.
@@ -237,8 +237,8 @@ $ pretrainer train [OPTIONS] COMMAND [ARGS]...
 Pretrain with masked language modeling on packed chunks.
 
 The context length is the length of the packed examples, so run it once per phase:
-pretrainer train mlm --model model --data data/chunk_512 -o mlm-512, then
-pretrainer train mlm --model mlm-512 --data data/chunk_4096 --lr 1.5e-4 -o mlm-4096.
+pretrainer train mlm --model model --data data/chunk_128 -o mlm-128, then
+pretrainer train mlm --model mlm-128 --data data/chunk_512 --lr 2e-4 -o mlm-512.
 
 **Usage**:
 
@@ -256,7 +256,7 @@ $ pretrainer train mlm [OPTIONS]
 * `--global-rope-theta <float>`: ModernBERT: RoPE base of the global-attention layers (e.g. 160000). Default: unchanged.
 * `--attn-implementation <str>`: flash_attention_2, sdpa or eager. Default: flash_attention_2 for ModernBERT on GPU when flash-attn is installed, else sdpa.
 * `--data <str>`: Packed data: a `data prepare` chunk folder (e.g. data/chunk_512) or a Hub dataset id. Its example length is the training context length.
-* `--data-config-name <str>`: Hub dataset config, e.g. chunk_4096.
+* `--data-config-name <str>`: Hub dataset config, e.g. chunk_512.
 * `--train-split <str>`: Default: train.
 * `--eval-split <str>`: Default: validation, else test, else no evaluation.
 * `--max-eval-samples <int>`: Evaluate on at most this many chunks.

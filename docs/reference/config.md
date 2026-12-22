@@ -65,7 +65,7 @@ Every key can be set in a JSON config file (`-c`). Most also have a CLI flag. Pr
 | `model_revision` | `--model-revision` | `null` | Hub branch, tag or commit |
 | `tokenizer` | `--tokenizer` | `null` | default: the tokenizer saved with the model |
 | `data` | `--data` | `null` (required) | a `data prepare` chunk folder (e.g. `data/chunk_512`) or Hub dataset id; its example length is the context length |
-| `data_config_name` | `--data-config-name` | `null` | Hub dataset config, e.g. `chunk_4096` |
+| `data_config_name` | `--data-config-name` | `null` | Hub dataset config, e.g. `chunk_512` |
 | `train_split` | `--train-split` | `train` | |
 | `eval_split` | `--eval-split` | `null` | default: `validation`, else `test`, else no evaluation |
 | `max_eval_samples` | `--max-eval-samples` | `null` | cap on evaluation chunks |
@@ -107,8 +107,8 @@ Every key can be set in a JSON config file (`-c`). Most also have a CLI flag. Pr
 
 | Key | Flag | Default | Description |
 |---|---|---|---|
-| `dataset.path` | `--dataset` | `HuggingFaceFW/fineweb-2` | Hub dataset id, or `text` / `json` / `parquet` / `csv` with `data_files` |
-| `dataset.subsets` | `--subsets`, `--languages` | `null` | dataset configs (languages) to mix; required for FineWeb-2 |
+| `dataset.path` | `--dataset` | `roneneldan/TinyStories` | Hub dataset id (e.g. `HuggingFaceFW/fineweb-2`), or `text` / `json` / `parquet` / `csv` with `data_files` |
+| `dataset.subsets` | `--subsets`, `--languages` | `null` | dataset configs (e.g. languages) to mix; `null` uses the dataset's default config; required for FineWeb-2 |
 | `dataset.data_files` | `--data-files` (repeatable) | `null` | files or globs for builder datasets; replaced whole, not merged |
 | `dataset.split` | `--split` | `train` | |
 | `dataset.text_column` | `--text-column` | `text` | |

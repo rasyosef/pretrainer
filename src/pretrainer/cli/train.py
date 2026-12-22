@@ -61,7 +61,7 @@ def mlm(
         "Its example length is the training context length.", rich_help_panel=DATA,
     )] = None,
     data_config_name: Annotated[Optional[str], typer.Option(
-        help="Hub dataset config, e.g. chunk_4096.", rich_help_panel=DATA,
+        help="Hub dataset config, e.g. chunk_512.", rich_help_panel=DATA,
     )] = None,
     train_split: Annotated[Optional[str], typer.Option(help="Default: train.", rich_help_panel=DATA)] = None,
     eval_split: Annotated[Optional[str], typer.Option(
@@ -155,8 +155,8 @@ def mlm(
     """Pretrain with masked language modeling on packed chunks.
 
     The context length is the length of the packed examples, so run it once per phase:
-    pretrainer train mlm --model model --data data/chunk_512 -o mlm-512, then
-    pretrainer train mlm --model mlm-512 --data data/chunk_4096 --lr 1.5e-4 -o mlm-4096.
+    pretrainer train mlm --model model --data data/chunk_128 -o mlm-128, then
+    pretrainer train mlm --model mlm-128 --data data/chunk_512 --lr 2e-4 -o mlm-512.
     """
     if resume and resume_from:
         raise typer.BadParameter("use either --resume or --resume-from, not both")

@@ -1,0 +1,18 @@
+{
+  "tokenizer": "out/tinystories-tokenizer",
+  "model_type": "modernbert",
+  "model_size": "small",
+  "base_config": null,
+  "hidden_size": null,
+  "num_hidden_layers": null,
+  "num_attention_heads": null,
+  "intermediate_size": null,
+  "max_position_embeddings": 512,
+  "config_overrides": {},
+  "pad_vocab_to_multiple_of": 64,
+  "seed": 42,
+  "output_dir": "out/tinystories-small-init",
+  "push_to_hub": false,
+  "hub_repo_id": null,
+  "hub_private": false
+}

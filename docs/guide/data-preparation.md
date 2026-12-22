@@ -30,15 +30,15 @@ flowchart LR
 `--tokenizer` takes a local folder (default `./tokenizer`) or a Hub id:
 
 ```bash
-pretrainer data prepare --tokenizer ./tokenizer --subsets swh_Latn
-pretrainer data prepare --tokenizer you/my-tokenizer --subsets swh_Latn
-pretrainer data prepare --tokenizer answerdotai/ModernBERT-base --subsets swh_Latn
+pretrainer data prepare --dataset roneneldan/TinyStories --tokenizer ./tokenizer
+pretrainer data prepare --dataset roneneldan/TinyStories --tokenizer you/my-tokenizer
+pretrainer data prepare --dataset roneneldan/TinyStories --tokenizer answerdotai/ModernBERT-base
 ```
 
 ## Chunk sizes
 
 ```bash
-pretrainer data prepare --chunk-sizes 128,512,1024
+pretrainer data prepare --dataset roneneldan/TinyStories --chunk-sizes 128,512,1024
 ```
 
 Each size is written to its own folder: `data/chunk_128`, `data/chunk_512`, `data/chunk_1024`. A common recipe is to pretrain mostly on short sequences (128 or 512), then continue on long ones (1024 to 8192). See [Short, then long context](pretraining.md#short-then-long-context). If a chunk size exceeds the tokenizer's `model_max_length`, pretrainer logs a warning, because your model must support that length.
@@ -46,7 +46,7 @@ Each size is written to its own folder: `data/chunk_128`, `data/chunk_512`, `dat
 ## Validation split
 
 ```bash
-pretrainer data prepare --validation-size 0.01     # hold out 1% of chunks
+pretrainer data prepare --dataset roneneldan/TinyStories --validation-size 0.01     # hold out 1% of chunks
 ```
 
 The split is made at the **chunk** level, separately for each chunk size. The default `0.0` writes only `train`.
@@ -93,11 +93,10 @@ The summary table printed at the end shows the train and validation chunks, the 
 
 ## Examples
 
-=== "FineWeb-2, several sizes"
+=== "TinyStories, several sizes"
 
     ```bash
-    pretrainer data prepare --tokenizer ./tokenizer \
-        --subsets swh_Latn,amh_Ethi,hau_Latn \
+    pretrainer data prepare --dataset roneneldan/TinyStories --tokenizer ./tokenizer \
         --chunk-sizes 128,512,1024 --validation-size 0.01 --num-proc 8
     ```
 
@@ -112,8 +111,8 @@ The summary table printed at the end shows the train and validation chunks, the 
 === "Push to the Hub"
 
     ```bash
-    pretrainer data prepare --tokenizer ./tokenizer --subsets swh_Latn \
-        --push-to-hub --hub-repo-id you/swahili-pretraining-data
+    pretrainer data prepare --dataset roneneldan/TinyStories --tokenizer ./tokenizer --max-docs 100000 \
+        --push-to-hub --hub-repo-id you/tinystories-pretraining-data
     ```
 
 Every flag is listed in the [CLI reference](../reference/cli.md#pretrainer-data-prepare).

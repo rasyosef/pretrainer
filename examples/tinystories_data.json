@@ -1,0 +1,31 @@
+{
+  "tokenizer": "out/tinystories-tokenizer",
+  "chunk_sizes": [
+    128,
+    512
+  ],
+  "add_special_tokens": true,
+  "validation_size": 0.01,
+  "dataset": {
+    "path": "roneneldan/TinyStories",
+    "subsets": null,
+    "data_files": null,
+    "split": "train",
+    "text_column": "text",
+    "streaming": true,
+    "max_docs_per_subset": null,
+    "repeat": {},
+    "upsample_tiers": [],
+    "shuffle_buffer_size": 10000,
+    "max_chars_per_doc": null,
+    "num_proc": null,
+    "seed": 42
+  },
+  "batch_size": 1000,
+  "num_proc": 4,
+  "output_dir": "out/tinystories-data",
+  "cache_dir": null,
+  "push_to_hub": false,
+  "hub_repo_id": null,
+  "hub_private": false
+}

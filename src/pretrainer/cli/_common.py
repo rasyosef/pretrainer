@@ -67,10 +67,11 @@ PrintConfigOpt = Annotated[bool, typer.Option(
 
 # Dataset
 DatasetOpt = Annotated[Optional[str], typer.Option(
-    help="HF dataset id, or text/json/parquet/csv with --data-files.", rich_help_panel=DATA,
+    help="HF dataset id, or text/json/parquet/csv with --data-files. Default: roneneldan/TinyStories.",
+    rich_help_panel=DATA,
 )]
 SubsetsOpt = Annotated[Optional[str], typer.Option(
-    "--subsets", "--languages", help="Comma-separated dataset configs, e.g. swh_Latn,amh_Ethi.",
+    "--subsets", "--languages", help="Comma-separated dataset configs, e.g. FineWeb-2 languages swh_Latn,amh_Ethi.",
     rich_help_panel=DATA,
 )]
 DataFilesOpt = Annotated[Optional[list[str]], typer.Option(

@@ -26,7 +26,7 @@ The tokenizer must have a mask token and a pad token. Every tokenizer that `pret
 | `modernbert` | 384 hidden, 16 layers, 6 heads, 1152 FFN | 768, 22, 12, 1152 | 1024, 28, 16, 2624 |
 | `roberta`, `bert` | 512 hidden, 4 layers, 8 heads, 2048 FFN | 768, 12, 12, 3072 | 1024, 24, 16, 4096 |
 
-ModernBERT presets also use a 128-token local attention window and global attention in every third layer (layers 0, 3, 6, …). The ModernBERT `small` preset is the AfriModernBERT-small shape. With a 65k vocabulary it has about 56M parameters, of which 25M are embeddings.
+ModernBERT presets also use a 128-token local attention window and global attention in every third layer (layers 0, 3, 6, …). The ModernBERT `small` preset is the [AfriModernBERT](../afrimodernbert.md)-small shape. With a 65k vocabulary it has about 56M parameters, of which 25M are embeddings.
 
 Override any dimension:
 

@@ -1,0 +1,36 @@
+{
+  "tokenizer": "out/afrimodernbert-tokenizer",
+  "chunk_sizes": [512, 4096],
+  "add_special_tokens": true,
+  "validation_size": 0.005,
+  "dataset": {
+    "path": "HuggingFaceFW/fineweb-2",
+    "subsets": [
+      "amh_Ethi", "gaz_Latn", "hau_Latn", "ibo_Latn", "kin_Latn", "swh_Latn",
+      "xho_Latn", "yor_Latn", "zul_Latn", "sna_Latn", "som_Latn", "tir_Ethi",
+      "run_Latn", "nya_Latn", "sot_Latn", "lug_Latn"
+    ],
+    "data_files": null,
+    "split": "train",
+    "text_column": "text",
+    "streaming": false,
+    "max_docs_per_subset": null,
+    "repeat": {
+      "amh_Ethi": 2, "xho_Latn": 2, "kin_Latn": 2, "zul_Latn": 2, "nya_Latn": 2,
+      "ibo_Latn": 2, "sot_Latn": 2, "sna_Latn": 2, "tir_Ethi": 2, "yor_Latn": 2,
+      "gaz_Latn": 3, "run_Latn": 3, "lug_Latn": 3
+    },
+    "upsample_tiers": [],
+    "shuffle_buffer_size": 10000,
+    "max_chars_per_doc": null,
+    "num_proc": 8,
+    "seed": 42
+  },
+  "batch_size": 1000,
+  "num_proc": 8,
+  "output_dir": "out/afrimodernbert-data",
+  "cache_dir": null,
+  "push_to_hub": false,
+  "hub_repo_id": null,
+  "hub_private": false
+}

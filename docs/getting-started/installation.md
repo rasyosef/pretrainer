@@ -65,7 +65,7 @@ mkdocs serve                # http://127.0.0.1:8000
 
 ## Log in to the Hugging Face Hub (optional)
 
-You only need to log in to **push** tokenizers, datasets or models, or to read **private or gated** repos. Public datasets such as FineWeb-2 stream without logging in.
+You only need to log in to **push** tokenizers, datasets or models, or to read **private or gated** repos. Public datasets such as TinyStories (the default) and FineWeb-2 stream without logging in.
 
 ```bash
 huggingface-cli login       # or: hf auth login

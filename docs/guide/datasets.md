@@ -2,24 +2,35 @@
 
 `tokenizer train` and `data prepare` share the same dataset options, so you can train the tokenizer and prepare the pretraining data from exactly the same mix.
 
-## FineWeb-2 (default)
+## TinyStories (default)
 
-By default, pretrainer streams [HuggingFaceFW/fineweb-2](https://huggingface.co/datasets/HuggingFaceFW/fineweb-2), a large multilingual web corpus. It has one subset per language and script, and you must name at least one with `--subsets` (alias `--languages`):
+By default, pretrainer streams [roneneldan/TinyStories](https://huggingface.co/datasets/roneneldan/TinyStories): about 2.1M short English stories in simple language. It has a single config and a `text` column, so `--dataset roneneldan/TinyStories` is all you need. It is also what you get when you leave out `--dataset`, but the examples in these docs always name it:
 
 ```bash
-pretrainer tokenizer train --subsets swh_Latn,amh_Ethi,hau_Latn,yor_Latn
+pretrainer tokenizer train --dataset roneneldan/TinyStories --vocab-size 8192 --max-docs 100000
+pretrainer data prepare --dataset roneneldan/TinyStories --tokenizer ./tokenizer --max-docs 100000
 ```
 
-If you leave out `--subsets`, pretrainer stops with an error that points you to the list of codes.
+It is small enough to run the whole pipeline quickly, which makes it a good first dataset.
 
 ## Any Hub dataset
 
 `--dataset` takes any Hub dataset id. `--subsets` picks its configs, if it has any. `--split` (default `train`) picks the split, and `--text-column` (default `text`) names the column that holds the text.
 
 ```bash
-pretrainer tokenizer train --dataset wikimedia/wikipedia --subsets 20231101.sw,20231101.am
+pretrainer tokenizer train --dataset wikimedia/wikipedia --subsets 20231101.en
 pretrainer data prepare --dataset some-org/corpus --split train --text-column content
 ```
+
+## Multilingual: FineWeb-2
+
+[HuggingFaceFW/fineweb-2](https://huggingface.co/datasets/HuggingFaceFW/fineweb-2) is a large multilingual web corpus with one subset per language and script, named with ISO 639-3 codes: `swh_Latn` (Swahili), `amh_Ethi` (Amharic), `hau_Latn` (Hausa), `yor_Latn` (Yoruba) and so on. Select it with `--dataset`, and name at least one language with `--subsets` (alias `--languages`):
+
+```bash
+pretrainer tokenizer train --dataset HuggingFaceFW/fineweb-2 --subsets swh_Latn,amh_Ethi,hau_Latn,yor_Latn
+```
+
+If you leave out `--subsets`, pretrainer stops with an error that points you to the list of codes. [Reproducing AfriModernBERT](../afrimodernbert.md) is a full 16-language FineWeb-2 recipe.
 
 ## Local files
 
@@ -78,10 +89,13 @@ When streaming, random sampling uses a shuffle buffer of 10,000 documents (`data
 
 In a multilingual mix, large languages dominate. Upsampling **replays** the smaller subsets several times. A subset is first read once to count its documents, then replayed the same way, so the copies are identical.
 
+Upsampling works per subset, so it needs a dataset with several subsets. The examples in this section use FineWeb-2 languages, because TinyStories has only one.
+
 ### Exact factors: `--repeat`
 
 ```bash
-pretrainer tokenizer train --subsets swh_Latn,lug_Latn,gaz_Latn --repeat lug_Latn=3,gaz_Latn=2
+pretrainer tokenizer train --dataset HuggingFaceFW/fineweb-2 --subsets swh_Latn,lug_Latn,gaz_Latn \
+    --repeat lug_Latn=3,gaz_Latn=2
 ```
 
 Every subset named in `--repeat` must also appear in `--subsets`.
@@ -89,8 +103,8 @@ Every subset named in `--repeat` must also appear in `--subsets`.
 ### By size: `--upsample-tiers`
 
 ```bash
-pretrainer tokenizer train --subsets swh_Latn,lug_Latn,gaz_Latn --max-docs 450000 \
-    --upsample-tiers 50000:3,150000:2
+pretrainer tokenizer train --dataset HuggingFaceFW/fineweb-2 --subsets swh_Latn,lug_Latn,gaz_Latn \
+    --max-docs 450000 --upsample-tiers 50000:3,150000:2
 ```
 
 Read `THRESHOLD:FACTOR` as "fewer than THRESHOLD documents → repeat FACTOR times". Tiers are checked **in order and the first match wins**, so list them from smallest to largest threshold. In the example above:

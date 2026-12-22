@@ -6,7 +6,7 @@
 
 ### "fineweb-2 has one subset per language/script; pick at least one with --subsets"
 
-FineWeb-2 has no default config. Pass at least one language: `--subsets swh_Latn`. The codes are listed on the [dataset page](https://huggingface.co/datasets/HuggingFaceFW/fineweb-2).
+You passed `--dataset HuggingFaceFW/fineweb-2`, which has no default config. Pass at least one language: `--subsets swh_Latn`. The codes are listed on the [dataset page](https://huggingface.co/datasets/HuggingFaceFW/fineweb-2).
 
 ### "Unknown … key(s): 'x' (did you mean 'y'?)"
 
@@ -70,7 +70,7 @@ Flash Attention 2 needs bf16 or fp16. Remove `--no-bf16`, or use a GPU that supp
 
 ### Out of GPU memory during training
 
-Lower `--batch-size` and raise `--gradient-accumulation-steps` to keep the effective batch size the same. Long-context phases (e.g. 4096 tokens) need a much smaller per-device batch than 512-token phases.
+Lower `--batch-size` and raise `--gradient-accumulation-steps` to keep the effective batch size the same. Longer phases (e.g. 512 or 4096 tokens) need a smaller per-device batch than 128-token phases.
 
 ### Windows: path too long / files in use
 

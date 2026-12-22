@@ -17,19 +17,20 @@ pip install git+https://github.com/rasyosef/pretrainer.git
 ## Train a tokenizer
 
 ```bash
-pretrainer tokenizer train --subsets swh_Latn,amh_Ethi,hau_Latn --vocab-size 32768 --max-docs 100000
+pretrainer tokenizer train --dataset roneneldan/TinyStories --vocab-size 8192 --max-docs 100000
 ```
 
-By default this streams [FineWeb-2](https://huggingface.co/datasets/HuggingFaceFW/fineweb-2) and starts from the ModernBERT tokenizer. Use `--model-type roberta | bert | bert-uncased` for the other architectures. The result goes to `./tokenizer`:
+By default this streams [TinyStories](https://huggingface.co/datasets/roneneldan/TinyStories) (short English stories, no setup needed) and starts from the ModernBERT tokenizer. Use `--model-type roberta | bert | bert-uncased` for the other architectures. The result goes to `./tokenizer`:
 
 ```python
 from transformers import AutoTokenizer
 tok = AutoTokenizer.from_pretrained("tokenizer")
 ```
 
-Local files work too:
+Other data works too: any Hub dataset, the multilingual [FineWeb-2](https://huggingface.co/datasets/HuggingFaceFW/fineweb-2) by language, or local files:
 
 ```bash
+pretrainer tokenizer train --dataset HuggingFaceFW/fineweb-2 --subsets swh_Latn,amh_Ethi,hau_Latn
 pretrainer tokenizer train --dataset text --data-files "corpus/*.txt"
 pretrainer tokenizer train --dataset json --data-files data.jsonl --text-column content
 ```
@@ -39,7 +40,7 @@ pretrainer tokenizer train --dataset json --data-files data.jsonl --text-column 
 Tokenize a corpus with your trained tokenizer and pack it into fixed-length chunks (512 tokens by default):
 
 ```bash
-pretrainer data prepare --tokenizer ./tokenizer --subsets swh_Latn,amh_Ethi,hau_Latn     --chunk-sizes 128,512,1024 --validation-size 0.01
+pretrainer data prepare --dataset roneneldan/TinyStories --tokenizer ./tokenizer --max-docs 100000 --chunk-sizes 128,512 --validation-size 0.01
 ```
 
 Documents are wrapped in the tokenizer's special tokens, concatenated and cut into exact blocks, with no padding. Each size goes to its own folder (`data/chunk_128`, `data/chunk_512`, ...):
@@ -64,11 +65,11 @@ This creates a random model whose vocabulary size (padded to a multiple of 64) a
 The context length is the length of the packed examples, so the same command runs every phase. Point it at a different chunk size each time:
 
 ```bash
-# phase 1: 512 tokens, from the initialized model
-pretrainer train mlm --model model --data data/chunk_512 --epochs 1 --batch-size 128 --lr 5e-4 --warmup-steps 5000 -o mlm-512
+# phase 1: 128 tokens, from the initialized model
+pretrainer train mlm --model model --data data/chunk_128 --epochs 1 --batch-size 128 --lr 5e-4 -o mlm-128
 
-# phase 2: context extension to 4096 tokens, from phase 1
-pretrainer train mlm --model mlm-512 --data data/chunk_4096 --epochs 1 --batch-size 32 --lr 1.5e-4 --warmup-steps 500 --mlm-probability 0.15 -o mlm-4096
+# phase 2: context extension to 512 tokens, from phase 1
+pretrainer train mlm --model mlm-128 --data data/chunk_512 --epochs 1 --batch-size 32 --lr 2e-4 --mlm-probability 0.15 -o mlm-512
 ```
 
 ModernBERT uses Flash Attention 2 automatically when `flash-attn` is installed and a GPU is available. Pass `--global-rope-theta` to change the RoPE base for context extension, and `--training-arg key=value` for any other `TrainingArguments` setting.
@@ -80,16 +81,21 @@ pretrainer tokenizer train --print-config > my.json         # full template
 pretrainer tokenizer train -c my.json --vocab-size 50368    # flags override the file
 ```
 
-To reproduce AfriModernBERT-small (16 African languages, 65k vocab, 512 then 4096 tokens):
+The `examples/` folder has a config file for every step, on TinyStories:
 
 ```bash
-pretrainer tokenizer train -c examples/afrimodernbert_tokenizer.json
-pretrainer model init -c examples/afrimodernbert_model.json
-pretrainer train mlm -c examples/afrimodernbert_mlm_512.json
-pretrainer train mlm -c examples/afrimodernbert_mlm_4096.json
+pretrainer tokenizer train -c examples/tinystories_tokenizer.json
+pretrainer data prepare -c examples/tinystories_data.json
+pretrainer model init -c examples/tinystories_model.json
+pretrainer train mlm -c examples/tinystories_mlm_128.json
+pretrainer train mlm -c examples/tinystories_mlm_512.json
 ```
 
-(Prepare the data in between, see the [example docs](https://rasyosef.github.io/pretrainer/examples/afrimodernbert/).) Every command takes `--print-config` / `-c`. Run `pretrainer <command> --help` to see every option.
+Every command takes `--print-config` / `-c`. Run `pretrainer <command> --help` to see every option.
+
+## Reproducing AfriModernBERT
+
+AfriModernBERT-small (16 African languages from FineWeb-2, 65k vocab, 512 then 4096 tokens) has its own configs (`examples/afrimodernbert_*.json`) and a step-by-step [documentation page](https://rasyosef.github.io/pretrainer/afrimodernbert/).
 
 ## Push to the Hugging Face Hub
 

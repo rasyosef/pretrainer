@@ -77,7 +77,8 @@ nav:
       - Config files: guide/config-files.md
       - Hugging Face Hub: guide/hub.md
   - Examples:
-      - AfriModernBERT: examples/afrimodernbert.md
+      - TinyStories, end to end: examples/tinystories.md
+  - Reproducing AfriModernBERT: afrimodernbert.md
   - Reference:
       - CLI: reference/cli.md
       - Config keys: reference/config.md

@@ -1,6 +1,6 @@
 import pytest
 
-from pretrainer.config import DatasetConfig, TokenizerTrainingConfig
+from pretrainer.config import FINEWEB2, TINYSTORIES, DatasetConfig, TokenizerTrainingConfig
 
 
 def test_json_roundtrip(tmp_path):
@@ -54,5 +54,7 @@ def test_validation():
     with pytest.raises(ValueError):
         TokenizerTrainingConfig(push_to_hub=True)
     with pytest.raises(ValueError, match="subsets"):
-        DatasetConfig().check_ready()  # fineweb-2 without languages
+        DatasetConfig(path=FINEWEB2).check_ready()  # fineweb-2 without languages
+    assert DatasetConfig().path == TINYSTORIES
+    DatasetConfig().check_ready()  # the default needs no subsets
     assert DatasetConfig(subsets="a, b").subsets == ["a", "b"]

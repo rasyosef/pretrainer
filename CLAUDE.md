@@ -44,6 +44,7 @@ pytest -m "not network"   # skip tests that download base tokenizers
 - Upsampling: each subset is iterated once to count docs, then replayed. Explicit `repeat` wins over `upsample_tiers`, and the first matching tier applies.
 - BPE tokenizers get `clean_up_tokenization_spaces = False`, because cleanup corrupts decoding.
 - `vocab_size` should be a multiple of 64 (a warning is logged otherwise).
+- The default dataset is `roneneldan/TinyStories` (`TINYSTORIES` in `config.py`): one config, `text` column, needs no flags. FineWeb-2 (`FINEWEB2`) is opt-in with `--dataset HuggingFaceFW/fineweb-2` and requires `--subsets` (`check_ready`). Doc and CLI-docstring examples always pass `--dataset` explicitly (`--dataset roneneldan/TinyStories`, never relying on the default); upsampling examples use FineWeb-2 because they need several subsets. TinyStories examples train 128 → 512; AfriModernBERT is the 512 → 4096 example.
 - `bert-uncased` lowercases and strips diacritics (e.g. Yoruba tone marks). Prefer `bert` (cased) for multilingual data.
 - `train mlm` has no context-length flag: it comes from the data (`chunk_<size>`). Context extension = run it again with `--model <previous output>` and longer chunks. ModernBERT's `max_position_embeddings` is raised when the chunks are longer (RoPE); BERT/RoBERTa (learned positions) error instead.
 - ModernBERT (transformers 5): `global_attn_every_n_layers` is only an init kwarg. `layer_types` is the stored field, so `model init` rebuilds it. RoPE theta lives in `rope_parameters["full_attention"]["rope_theta"]` (`set_global_rope_theta` also handles the legacy attribute). `model init` turns on `sparse_prediction`.
@@ -71,8 +72,8 @@ pytest -m "not network"   # skip tests that download base tokenizers
 | `batch_size` | `1000` | docs per batch fed to the trainer |
 | `output_dir` | `tokenizer` | where to save |
 | `push_to_hub` / `hub_repo_id` / `hub_private` | `false` / `null` / `false` | upload after training |
-| `dataset.path` | `HuggingFaceFW/fineweb-2` | HF dataset id, or `text`/`json`/`parquet`/`csv` with `data_files` |
-| `dataset.subsets` | `null` | dataset configs (languages) to mix; required for fineweb-2 |
+| `dataset.path` | `roneneldan/TinyStories` | HF dataset id (e.g. `HuggingFaceFW/fineweb-2`), or `text`/`json`/`parquet`/`csv` with `data_files` |
+| `dataset.subsets` | `null` | dataset configs (languages) to mix; `null` = the default config; required for fineweb-2 |
 | `dataset.data_files` | `null` | files for builder datasets |
 | `dataset.split` / `dataset.text_column` | `train` / `text` | |
 | `dataset.streaming` | `true` | stream instead of downloading |
@@ -150,9 +151,11 @@ Output: the model + tokenizer copy, `pretrainer_model_config.json` and `model_st
 
 Output: the final model + tokenizer, `checkpoint-*`, `pretrainer_train_config.json` and `train_stats.json` (context length, steps, tokens seen, losses, perplexity).
 
-`examples/afrimodernbert_model.json`, `afrimodernbert_mlm_512.json` and `afrimodernbert_mlm_4096.json` reproduce the two training notebooks.
+`examples/afrimodernbert_{tokenizer,data,model,mlm_512,mlm_4096}.json` reproduce AfriModernBERT-small from the notebooks (FineWeb-2, set explicitly). The data config uses the notebook's explicit `repeat` factors; pretrainer has no spam filter and holds out chunks rather than using FineWeb-2's `test` split. `examples/tinystories_{tokenizer,data,model,mlm_128,mlm_512}.json` are the default-dataset example set.
 
 ## Docs
+
+Pages: `docs/afrimodernbert.md` (top-level "Reproducing AfriModernBERT", the full FineWeb-2 recipe) and `docs/examples/tinystories.md` (the example configs end to end).
 
 MkDocs Material site in `docs/` (config: `mkdocs.yml`), deployed to https://rasyosef.github.io/pretrainer/ by `.github/workflows/docs.yml` on pushes to `main` (GitHub Pages source: GitHub Actions).
 

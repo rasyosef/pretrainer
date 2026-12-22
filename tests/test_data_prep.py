@@ -99,20 +99,37 @@ def test_missing_tokenizer_is_reported(tmp_path, jsonl_corpus):
 
 @pytest.mark.network
 def test_prepare_from_hub(tmp_path):
-    """Hub dataset (streamed fineweb-2 subset) + Hub tokenizer."""
+    """The default dataset (streamed TinyStories) + Hub tokenizer, no dataset flags."""
     from datasets import load_from_disk
     from transformers import AutoTokenizer
 
     tok_id = "answerdotai/ModernBERT-base"
     out = tmp_path / "data"
     result = runner.invoke(
-        app, ["data", "prepare", "--dataset", "HuggingFaceFW/fineweb-2", "--subsets", "swh_Latn",
-              "--max-docs", "20", "--tokenizer", tok_id, "--chunk-sizes", "64", "-o", str(out)],
+        app, ["data", "prepare", "--max-docs", "20", "--tokenizer", tok_id, "--chunk-sizes", "64",
+              "-o", str(out)],
     )
     assert result.exit_code == 0, result.output
+    stats = json.loads((out / "data_stats.json").read_text(encoding="utf-8"))
+    assert stats["subsets"][0]["subset"] == "roneneldan/TinyStories"
     rows = list(load_from_disk(str(out / "chunk_64"))["train"]["input_ids"])
     assert rows and all(len(r) == 64 for r in rows)
     assert AutoTokenizer.from_pretrained(tok_id).cls_token_id in {t for r in rows for t in r}
+
+
+@pytest.mark.network
+def test_prepare_from_fineweb2(tmp_path):
+    """FineWeb-2 is opt-in and needs --subsets."""
+    from datasets import load_from_disk
+
+    out = tmp_path / "data"
+    result = runner.invoke(
+        app, ["data", "prepare", "--dataset", "HuggingFaceFW/fineweb-2", "--subsets", "swh_Latn",
+              "--max-docs", "20", "--tokenizer", "answerdotai/ModernBERT-base", "--chunk-sizes", "64",
+              "-o", str(out)],
+    )
+    assert result.exit_code == 0, result.output
+    assert len(load_from_disk(str(out / "chunk_64"))["train"]) > 0
 
 
 def test_no_full_chunk_is_an_error(tmp_path, jsonl_corpus, local_tokenizer):

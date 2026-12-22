@@ -1,23 +1,22 @@
 # Quickstart
 
-This walkthrough trains a tokenizer for Swahili, Amharic and Hausa, turns the same text into packed datasets, and pretrains a small ModernBERT on them, first at 128 tokens and then at 512. Every step streams data from [FineWeb-2](https://huggingface.co/datasets/HuggingFaceFW/fineweb-2), so nothing large is downloaded up front.
+This walkthrough trains a tokenizer, turns the same text into packed datasets, and pretrains a small ModernBERT on them, first at 128 tokens and then at 512. It uses the default dataset, [TinyStories](https://huggingface.co/datasets/roneneldan/TinyStories): short English stories in simple language. TinyStories is also the default dataset, but the commands name it with `--dataset` so it's clear where the data comes from. Every step streams the data, so nothing large is downloaded up front.
 
-!!! info "Pick your languages"
-    FineWeb-2 has one subset per language and script, named with ISO 639-3 codes, such as `swh_Latn` (Swahili), `amh_Ethi` (Amharic), `hau_Latn` (Hausa) and `yor_Latn` (Yoruba). The full list is on the [dataset page](https://huggingface.co/datasets/HuggingFaceFW/fineweb-2).
+!!! info "Other data"
+    Point any step at another Hub dataset with `--dataset`, at local files with `--dataset text --data-files ...`, or at the multilingual FineWeb-2 corpus with `--dataset HuggingFaceFW/fineweb-2 --subsets swh_Latn,amh_Ethi`. See [Choosing your data](../guide/datasets.md).
 
 ## 1. Train a tokenizer
 
 ```bash
-pretrainer tokenizer train \
-    --subsets swh_Latn,amh_Ethi,hau_Latn \
-    --vocab-size 32768 \
+pretrainer tokenizer train --dataset roneneldan/TinyStories \
+    --vocab-size 8192 \
     --max-docs 100000
 ```
 
 This command:
 
-- streams up to 100,000 randomly sampled documents from each language,
-- starts from the **ModernBERT** tokenizer pipeline (the default `--model-type modernbert`) and learns a new 32,768-token vocabulary,
+- streams 100,000 randomly sampled stories,
+- starts from the **ModernBERT** tokenizer pipeline (the default `--model-type modernbert`) and learns a new 8,192-token vocabulary, which is enough for TinyStories' simple English,
 - saves the result to `./tokenizer` and prints a summary of the corpus, vocab size, special tokens and a sample tokenization.
 
 Try it out:
@@ -26,7 +25,7 @@ Try it out:
 from transformers import AutoTokenizer
 
 tok = AutoTokenizer.from_pretrained("tokenizer")
-print(tok.tokenize("Habari ya asubuhi, rafiki yangu!"))
+print(tok.tokenize("Once upon a time, there was a little girl named Lily."))
 ```
 
 !!! tip "Do a dry run first"
@@ -35,9 +34,8 @@ print(tok.tokenize("Habari ya asubuhi, rafiki yangu!"))
 ## 2. Prepare the pretraining data
 
 ```bash
-pretrainer data prepare \
+pretrainer data prepare --dataset roneneldan/TinyStories \
     --tokenizer ./tokenizer \
-    --subsets swh_Latn,amh_Ethi,hau_Latn \
     --max-docs 100000 \
     --chunk-sizes 128,512 \
     --validation-size 0.01
@@ -91,7 +89,7 @@ Use the result like any Hugging Face model:
 from transformers import pipeline
 
 fill = pipeline("fill-mask", model="mlm-512")
-print(fill(f"Habari ya {fill.tokenizer.mask_token}, rafiki yangu!"))
+print(fill(f"Once upon a time, there was a little {fill.tokenizer.mask_token} named Lily."))
 ```
 
 See [MLM pretraining](../guide/pretraining.md).
@@ -118,7 +116,9 @@ pretrainer train mlm -c mlm-512/pretrainer_train_config.json --push-to-hub --hub
 
 ## What's next
 
-- **Your own text files** instead of FineWeb-2: see [Choosing your data](../guide/datasets.md#local-files).
+- **Your own text files** instead of TinyStories: see [Choosing your data](../guide/datasets.md#local-files).
+- **Many languages** with FineWeb-2: see [Multilingual: FineWeb-2](../guide/datasets.md#multilingual-fineweb-2).
 - **Balance high- and low-resource languages** with `--repeat` or `--upsample-tiers`: see [Upsampling](../guide/datasets.md#upsampling-low-resource-languages).
+- **The same pipeline from config files**: see the [TinyStories example](../examples/tinystories.md).
 - **RoBERTa or BERT** instead of ModernBERT: see [Model types](../guide/tokenizers.md#model-types).
-- **The full AfriModernBERT recipe** (512 then 4096 tokens): see the [AfriModernBERT example](../examples/afrimodernbert.md).
+- **The full AfriModernBERT recipe** (16 languages, 512 then 4096 tokens): see [Reproducing AfriModernBERT](../afrimodernbert.md).

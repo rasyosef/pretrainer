@@ -83,9 +83,9 @@ def train(
     private: PrivateOpt = None,
     print_config: PrintConfigOpt = False,
 ) -> None:
-    """Train a new tokenizer on a (streamed) dataset, fineweb-2 by default.
+    """Train a new tokenizer on a (streamed) dataset, TinyStories by default.
 
-    Example: pretrainer tokenizer train --subsets swh_Latn,amh_Ethi --vocab-size 32768 --max-docs 100000
+    Example: pretrainer tokenizer train --dataset roneneldan/TinyStories --vocab-size 8192 --max-docs 100000
     """
     overrides = _drop_none({
         "model_type": model_type,

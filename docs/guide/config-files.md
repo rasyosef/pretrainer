@@ -14,7 +14,7 @@ pretrainer data prepare --print-config > data.json
 Combine it with other flags to see what they resolve to:
 
 ```bash
-pretrainer tokenizer train --model-type roberta --subsets swh_Latn --print-config
+pretrainer tokenizer train --dataset roneneldan/TinyStories --model-type roberta --vocab-size 16384 --print-config
 ```
 
 ## Use a config
@@ -32,15 +32,15 @@ Flags you don't pass never override the file. A config only needs the keys you w
 
 ```json
 {
-  "vocab_size": 32768,
+  "vocab_size": 8192,
   "dataset": {
-    "subsets": ["swh_Latn", "amh_Ethi"],
-    "max_docs_per_subset": 200000
+    "max_docs_per_subset": 200000,
+    "max_chars_per_doc": 4000
   }
 }
 ```
 
-Nested sections such as `dataset` are **merged** key by key, so `--max-docs 1000` keeps the `subsets` from your file. Some fields are replaced **whole** instead of merged: `dataset.repeat`, `dataset.data_files`, `config_overrides` (`model init`) and `training_args` (`train mlm`). A `--repeat` flag replaces the file's entire `repeat` mapping.
+Nested sections such as `dataset` are **merged** key by key, so `--max-docs 1000` keeps the `max_chars_per_doc` from your file. Some fields are replaced **whole** instead of merged: `dataset.repeat`, `dataset.data_files`, `config_overrides` (`model init`) and `training_args` (`train mlm`). A `--repeat` flag replaces the file's entire `repeat` mapping.
 
 ## Preset fields
 

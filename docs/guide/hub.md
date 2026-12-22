@@ -14,7 +14,7 @@ pretrainer tokenizer push ./tokenizer your-name/my-tokenizer --private
 Or push it as part of training:
 
 ```bash
-pretrainer tokenizer train --subsets swh_Latn \
+pretrainer tokenizer train --dataset roneneldan/TinyStories --vocab-size 8192 --max-docs 100000 \
     --push-to-hub --hub-repo-id your-name/my-tokenizer --private
 ```
 
@@ -28,13 +28,13 @@ tok = AutoTokenizer.from_pretrained("your-name/my-tokenizer")
 Hub tokenizers can also be used directly as input to `data prepare`:
 
 ```bash
-pretrainer data prepare --tokenizer your-name/my-tokenizer --subsets swh_Latn
+pretrainer data prepare --dataset roneneldan/TinyStories --tokenizer your-name/my-tokenizer
 ```
 
 ## Datasets
 
 ```bash
-pretrainer data prepare --tokenizer ./tokenizer --subsets swh_Latn \
+pretrainer data prepare --dataset roneneldan/TinyStories --tokenizer ./tokenizer \
     --chunk-sizes 128,512 --validation-size 0.01 \
     --push-to-hub --hub-repo-id your-name/my-data
 ```
@@ -65,7 +65,7 @@ pretrainer train mlm --model model --data data/chunk_512 --push-to-hub --hub-rep
 
 ```bash
 pretrainer train mlm --model your-name/my-model --model-revision <commit> \
-    --data your-name/my-data --data-config-name chunk_4096 -o mlm-4096
+    --data your-name/my-data --data-config-name chunk_512 -o mlm-512
 ```
 
 ## Visibility

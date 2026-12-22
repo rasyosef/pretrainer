@@ -91,7 +91,7 @@ def prepare(
 ) -> None:
     """Tokenize a (streamed) dataset and pack it into fixed-length chunks, one dataset per size.
 
-    Example: pretrainer data prepare --tokenizer ./tokenizer --subsets swh_Latn,amh_Ethi --chunk-sizes 128,512
+    Example: pretrainer data prepare --dataset roneneldan/TinyStories --tokenizer ./tokenizer --max-docs 100000 --chunk-sizes 128,512
     """
     overrides = _drop_none({
         "tokenizer": tokenizer,

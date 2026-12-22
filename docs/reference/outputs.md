@@ -15,17 +15,17 @@ Written by `pretrainer tokenizer train` to `output_dir` (default `tokenizer/`).
 ```json
 {
   "tokenizer_model": "BPE",
-  "vocab_size": 32768,
-  "vocab_size_padded_to_64": 32768,
+  "vocab_size": 8192,
+  "vocab_size_padded_to_64": 8192,
   "special_tokens": {
     "cls_token": {"token": "[CLS]", "id": 1},
     "sep_token": {"token": "[SEP]", "id": 2},
     "...": "..."
   },
   "model_max_length": 8192,
-  "total_docs": 300000,
+  "total_docs": 100000,
   "subsets": [
-    {"subset": "swh_Latn", "docs": 100000, "repeat": 1, "chars": 412345678}
+    {"subset": "roneneldan/TinyStories", "docs": 100000, "repeat": 1, "chars": 88123456}
   ],
   "training_seconds": 312.4,
   "sample": {"text": "…", "tokens": ["…"]}
@@ -41,7 +41,7 @@ The ids and numbers above are illustrative.
 | `vocab_size_padded_to_64` | the size rounded up to a multiple of 64, which is the embedding size to use |
 | `special_tokens` | each special token and its id |
 | `total_docs` | documents seen, counting repeats |
-| `subsets[]` | for each subset: unique `docs`, `repeat` factor, and `chars` (including repeats) |
+| `subsets[]` | for each subset: unique `docs`, `repeat` factor, and `chars` (including repeats); a dataset read without `subsets` is listed under its path |
 | `sample` | the first 300 characters of the corpus and their first 64 tokens |
 
 ## Data folder
@@ -59,12 +59,12 @@ Written by `pretrainer data prepare` to `output_dir` (default `data/`).
 ```json
 {
   "tokenizer": "./tokenizer",
-  "vocab_size": 32768,
+  "vocab_size": 8192,
   "add_special_tokens": true,
-  "total_docs": 300000,
+  "total_docs": 100000,
   "total_tokens": 145678901,
   "subsets": [
-    {"subset": "swh_Latn", "docs": 100000, "repeat": 1, "chars": 412345678}
+    {"subset": "roneneldan/TinyStories", "docs": 100000, "repeat": 1, "chars": 88123456}
   ],
   "chunk_sizes": {
     "512": {
@@ -101,16 +101,16 @@ Written by `pretrainer model init` to `output_dir` (default `model/`).
 ```json
 {
   "model_type": "modernbert",
-  "parameters": 55900000,
-  "embedding_parameters": 25018368,
+  "parameters": 34027360,
+  "embedding_parameters": 3145728,
   "non_embedding_parameters": 30881632,
-  "vocab_size": 65152,
-  "tokenizer_vocab_size": 65102,
+  "vocab_size": 8192,
+  "tokenizer_vocab_size": 8192,
   "hidden_size": 384,
   "num_hidden_layers": 16,
   "num_attention_heads": 6,
   "intermediate_size": 1152,
-  "max_length": 4096,
+  "max_length": 512,
   "special_token_ids": {"pad_token_id": 5, "cls_token_id": 3, "sep_token_id": 4, "bos_token_id": 3, "eos_token_id": 4},
   "layer_types": ["full_attention", "sliding_attention", "..."]
 }
@@ -133,26 +133,26 @@ Written by `pretrainer train mlm` to `output_dir` (default `mlm/`).
 
 ```json
 {
-  "model": "model",
+  "model": "out/tinystories-small-init",
   "model_type": "modernbert",
-  "parameters": 55900000,
-  "data": "data/chunk_512",
-  "context_length": 512,
-  "max_position_embeddings": 4096,
+  "parameters": 34027360,
+  "data": "out/tinystories-data/chunk_128",
+  "context_length": 128,
+  "max_position_embeddings": 512,
   "global_rope_theta": 160000.0,
   "mlm_probability": 0.3,
   "attn_implementation": "flash_attention_2",
-  "train_examples": 9025809,
-  "eval_examples": 55913,
+  "train_examples": 3712000,
+  "eval_examples": 37500,
   "eval_split": "validation",
-  "steps": 70515,
-  "effective_batch_size": 128,
-  "warmup_steps": 5000,
-  "tokens_seen": 4621516800,
-  "train_loss": 2.31,
-  "eval_loss": 2.05,
-  "perplexity": 7.79,
-  "seconds": 43200.0
+  "steps": 14500,
+  "effective_batch_size": 256,
+  "warmup_steps": 725,
+  "tokens_seen": 475136000,
+  "train_loss": 1.92,
+  "eval_loss": 1.61,
+  "perplexity": 5.0,
+  "seconds": 5400.0
 }
 ```
 
@@ -161,3 +161,5 @@ Written by `pretrainer train mlm` to `output_dir` (default `mlm/`).
 | `context_length` | tokens per training example, read from the data |
 | `tokens_seen` | steps × effective batch size × context length |
 | `eval_loss`, `perplexity` | final evaluation; `null` without an eval split |
+
+The numbers above are illustrative (a TinyStories 128-token phase).

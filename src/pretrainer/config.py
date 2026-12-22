@@ -3,7 +3,7 @@
 Every config is a dataclass that round-trips through JSON:
 
     cfg = TokenizerTrainingConfig.from_json_file("cfg.json")
-    cfg = cfg.update({"vocab_size": 32768, "dataset": {"subsets": ["swh_Latn"]}})
+    cfg = cfg.update({"vocab_size": 32768, "dataset": {"max_docs_per_subset": 100000}})
     cfg.to_json_file("out/pretrainer_tokenizer_config.json")
 """
 
@@ -18,6 +18,9 @@ from typing import Any, ClassVar
 
 from .presets import ARCH_PRESETS, MODEL_SIZES, PRESETS, get_preset
 
+# Default dataset: English children's stories, one config, `text` column, train/validation splits.
+TINYSTORIES = "roneneldan/TinyStories"
+# Optional multilingual corpus with one config per language/script; needs `subsets`.
 FINEWEB2 = "HuggingFaceFW/fineweb-2"
 
 # Dict-valued fields that are replaced wholesale rather than merged key by key.
@@ -89,8 +92,8 @@ class DatasetConfig(BaseConfig):
     """Where the raw text comes from and how it is sampled."""
 
     # HF dataset id, or a builder name ("text", "json", "parquet", "csv") used with data_files.
-    path: str = FINEWEB2
-    # Dataset configs to combine (e.g. fineweb-2 languages). None -> the dataset's default config.
+    path: str = TINYSTORIES
+    # Dataset configs to combine (e.g. FineWeb-2 languages). None -> the dataset's default config.
     subsets: list[str] | None = None
     # Local/remote files for builder datasets: str, list of str, or {split: files}.
     data_files: str | list[str] | dict[str, Any] | None = None

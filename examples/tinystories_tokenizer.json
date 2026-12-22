@@ -1,0 +1,28 @@
+{
+  "model_type": "modernbert",
+  "base_tokenizer": "answerdotai/ModernBERT-base",
+  "vocab_size": 8192,
+  "min_frequency": 2,
+  "model_max_length": 8192,
+  "new_special_tokens": [],
+  "dataset": {
+    "path": "roneneldan/TinyStories",
+    "subsets": null,
+    "data_files": null,
+    "split": "train",
+    "text_column": "text",
+    "streaming": true,
+    "max_docs_per_subset": 500000,
+    "repeat": {},
+    "upsample_tiers": [],
+    "shuffle_buffer_size": 10000,
+    "max_chars_per_doc": null,
+    "num_proc": null,
+    "seed": 42
+  },
+  "batch_size": 1000,
+  "output_dir": "out/tinystories-tokenizer",
+  "push_to_hub": false,
+  "hub_repo_id": null,
+  "hub_private": false
+}

@@ -7,7 +7,7 @@ pretrainer train mlm [OPTIONS]
 `train mlm` pretrains a model with masked language modeling on the packed chunks from [`data prepare`](data-preparation.md). It wraps the Hugging Face `Trainer` and `DataCollatorForLanguageModeling`.
 
 ```bash
-pretrainer train mlm --model model --data data/chunk_512 -o mlm-512
+pretrainer train mlm --model model --data data/chunk_128 -o mlm-128
 ```
 
 ## Context length comes from the data
@@ -16,30 +16,32 @@ There is no context-length flag. Every example in a `chunk_<size>` folder has ex
 
 ## Short, then long context
 
-ModernBERT-style training spends most of its compute on short sequences and then extends the context length. With chunks prepared at both lengths:
+BERT-style training spends most of its compute on short sequences and then extends the context length. The usual schedule for BERT and RoBERTa is 128 tokens first, then 512. With TinyStories chunks prepared at both lengths:
 
 ```bash
-pretrainer data prepare --tokenizer ./tokenizer --subsets swh_Latn,amh_Ethi --chunk-sizes 512,4096 --validation-size 0.005
-pretrainer model init --tokenizer ./tokenizer --model-size small --max-length 4096 -o model
+pretrainer data prepare --dataset roneneldan/TinyStories --tokenizer ./tokenizer --chunk-sizes 128,512 --validation-size 0.01
+pretrainer model init --tokenizer ./tokenizer --model-size small --max-length 512 -o model
 ```
 
-**Phase 1: 512 tokens**, from the freshly initialized model:
+**Phase 1: 128 tokens**, from the freshly initialized model:
 
 ```bash
-pretrainer train mlm --model model --data data/chunk_512 \
-    --epochs 1 --batch-size 128 --lr 5e-4 --warmup-steps 5000 --mlm-probability 0.3 \
+pretrainer train mlm --model model --data data/chunk_128 \
+    --epochs 1 --batch-size 256 --lr 5e-4 --mlm-probability 0.3 \
+    -o mlm-128
+```
+
+**Phase 2: 512 tokens**, continuing from phase 1 with a lower learning rate and a lower masking rate:
+
+```bash
+pretrainer train mlm --model mlm-128 --data data/chunk_512 \
+    --epochs 1 --batch-size 64 --lr 2e-4 --mlm-probability 0.15 \
     -o mlm-512
 ```
 
-**Phase 2: 4096 tokens**, continuing from phase 1 with a lower learning rate, a short warmup and a lower masking rate:
+These are the settings of `examples/tinystories_mlm_128.json` and `examples/tinystories_mlm_512.json` ([TinyStories example](../examples/tinystories.md)). The same two commands work for any pair of lengths. [Reproducing AfriModernBERT](../afrimodernbert.md) runs a 512 → 4096 extension on FineWeb-2.
 
-```bash
-pretrainer train mlm --model mlm-512 --data data/chunk_4096 \
-    --epochs 1 --batch-size 32 --lr 1.5e-4 --warmup-steps 500 --mlm-probability 0.15 \
-    -o mlm-4096
-```
-
-Phase 2 loads the weights saved at the end of phase 1. Its optimizer and learning-rate schedule start fresh. `--model` also accepts a checkpoint folder (`mlm-512/checkpoint-17628`) or a Hub id (with `--model-revision` for a specific commit).
+Phase 2 loads the weights saved at the end of phase 1. Its optimizer and learning-rate schedule start fresh. `--model` also accepts a checkpoint folder (`mlm-128/checkpoint-1000`) or a Hub id (with `--model-revision` for a specific commit).
 
 !!! note "Longer than the model's max length"
     ModernBERT uses rotary position embeddings. If the chunks are longer than the model's `max_position_embeddings`, pretrainer raises the limit and logs it. BERT and RoBERTa have learned position embeddings, so training on chunks longer than their limit is an error. Choose `--max-length` at [init](model-init.md#maximum-length) time.
@@ -49,7 +51,7 @@ Phase 2 loads the weights saved at the end of phase 1. Its optimizer and learnin
 ModernBERT's global-attention layers use a rotary base (`theta`) of 160,000 by default. The sliding-window layers use 10,000. pretrainer keeps the model's value unless you pass `--global-rope-theta`, for example when you extend the context of a model that was trained with a smaller base:
 
 ```bash
-pretrainer train mlm --model mlm-512 --data data/chunk_4096 --global-rope-theta 160000 -o mlm-4096
+pretrainer train mlm --model mlm-128 --data data/chunk_512 --global-rope-theta 160000 -o mlm-512
 ```
 
 The new value is saved in the output model's config. The option only applies to ModernBERT.
@@ -88,7 +90,7 @@ Before training starts, pretrainer logs the number of steps per epoch, the total
 
 ```bash
 pretrainer train mlm -c mlm-512/pretrainer_train_config.json --resume          # latest checkpoint
-pretrainer train mlm -c mlm-512/pretrainer_train_config.json --resume-from mlm-512/checkpoint-17628
+pretrainer train mlm -c mlm-512/pretrainer_train_config.json --resume-from mlm-512/checkpoint-1000
 ```
 
 ## Batch size and precision
