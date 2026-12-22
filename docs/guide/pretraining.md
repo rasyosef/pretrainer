@@ -56,6 +56,26 @@ pretrainer train mlm --model mlm-128 --data data/chunk_512 --global-rope-theta 1
 
 The new value is saved in the output model's config. The option only applies to ModernBERT.
 
+## Continued pretraining of an existing model
+
+`--model` also accepts any **masked-language model** on the Hugging Face Hub, so you can adapt a published model to a new language or domain instead of starting from random weights. Skip `tokenizer train` and `model init`, and run two commands:
+
+```bash
+# tokenize and pack the new data with the model's own tokenizer
+pretrainer data prepare --dataset HuggingFaceFW/fineweb-2 --subsets swh_Latn --max-docs 100000 \
+    --tokenizer FacebookAI/xlm-roberta-base --chunk-sizes 512 --validation-size 0.01 -o data-xlmr
+
+# continue pretraining from the published weights
+pretrainer train mlm --model FacebookAI/xlm-roberta-base --data data-xlmr/chunk_512 \
+    --lr 5e-5 --batch-size 16 -o xlmr-swahili
+```
+
+It works with the architectures that `AutoModelForMaskedLM` supports, including BERT, RoBERTa, XLM-RoBERTa, ModernBERT and DistilBERT. Decoder models such as GPT and Llama are not supported.
+
+- **Use the model's own tokenizer.** Pass the same id to `data prepare --tokenizer` and `train mlm --model`. The token ids in the packed data must match the model's vocabulary, so a newly trained tokenizer doesn't fit an existing model. The tokenizer also needs a mask token.
+- **Stay within the model's maximum length.** Chunks can't be longer than it, which is 512 tokens for XLM-RoBERTa and most BERT-style models. ModernBERT is the exception: its limit is raised automatically.
+- **Lower the learning rate.** The default of 5e-4 is meant for training from scratch. A smaller value, such as 5e-5, helps keep what the model already knows.
+
 ## Data
 
 `--data` takes:
@@ -67,7 +87,7 @@ The `train` split is used for training (`--train-split`). Evaluation uses `--eva
 
 ## Masking
 
-`--mlm-probability` is the fraction of tokens selected for prediction. The default is 0.3 for ModernBERT, following the ModernBERT recipe, and 0.15 for BERT and RoBERTa. Of the selected tokens, 80% are replaced by the mask token, 10% by a random token, and 10% are left unchanged.
+`--mlm-probability` is the fraction of tokens selected for prediction. The default is 0.3 for ModernBERT, following the ModernBERT recipe, and 0.15 for every other architecture. Of the selected tokens, 80% are replaced by the mask token, 10% by a random token, and 10% are left unchanged.
 
 Masking more tokens makes prediction harder, so only compare losses or perplexities between runs that use the same `--mlm-probability`.
 

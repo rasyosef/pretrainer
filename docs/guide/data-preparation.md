@@ -35,6 +35,8 @@ pretrainer data prepare --dataset roneneldan/TinyStories --tokenizer you/my-toke
 pretrainer data prepare --dataset roneneldan/TinyStories --tokenizer answerdotai/ModernBERT-base
 ```
 
+For [continued pretraining](pretraining.md#continued-pretraining-of-an-existing-model) of an existing model, pass that model's id, so the token ids match its vocabulary.
+
 ## Chunk sizes
 
 ```bash

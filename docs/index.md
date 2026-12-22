@@ -1,6 +1,6 @@
 # pretrainer
 
-**pretrainer** is a command-line tool for pretraining **ModernBERT**, **RoBERTa** and **BERT** encoder models from scratch, on any language and any text corpus. Out of the box it trains on [TinyStories](https://huggingface.co/datasets/roneneldan/TinyStories), so you can run the whole pipeline with no data setup. It was built to train AfriModernBERT on 16 African languages ([reproduce it](afrimodernbert.md)), and it works just as well with your own data.
+**pretrainer** is a command-line tool for pretraining **ModernBERT**, **RoBERTa** and **BERT** encoder models from scratch, on any language and any text corpus. It can also [continue pretraining](guide/pretraining.md#continued-pretraining-of-an-existing-model) any Hugging Face masked-language model on your own data. Out of the box it trains on [TinyStories](https://huggingface.co/datasets/roneneldan/TinyStories), so you can run the whole pipeline with no data setup. It was built to train AfriModernBERT on 16 African languages ([reproduce it](afrimodernbert.md)), and it works just as well with your own data.
 
 Each step is one command. You can configure it with flags or a JSON file that you can reproduce later, and it works with the Hugging Face Hub at every stage.
 
@@ -48,6 +48,8 @@ pretrainer train mlm --model mlm-128 --data data/chunk_512 --lr 2e-4 -o mlm-512
 
 You now have a tokenizer, packed TinyStories datasets at two context lengths, and a model pretrained at 128 tokens and then extended to 512. The [Quickstart](getting-started/quickstart.md) walks through each step.
 
+Already have a model? [Continue pretraining it](guide/pretraining.md#continued-pretraining-of-an-existing-model) with just `data prepare` and `train mlm`.
+
 ## Features
 
 - **Three architectures.** Presets for `modernbert` (BPE, 8192 tokens), `roberta` (BPE, 512) and `bert` / `bert-uncased` (WordPiece, 512). Each preset reuses the original model's tokenizer pipeline and special tokens.
@@ -56,6 +58,7 @@ You now have a tokenizer, packed TinyStories datasets at two context lengths, an
 - **Several context lengths from one pass.** Tokenize once and pack into several chunk sizes, such as 128 and 512, or 512 and 4096.
 - **Models sized for your tokenizer.** `small` / `base` / `large` presets, per-dimension overrides or any Hugging Face config. The vocab size and special-token ids come from the tokenizer.
 - **Short-to-long context pretraining.** One `train mlm` command, run once per context length. The length comes from the data, and ModernBERT's RoPE limit grows with it.
+- **Continued pretraining.** Start from any Hugging Face masked-language model, such as XLM-RoBERTa, and adapt it to a new language or domain.
 - **Reproducible runs.** Every run saves its config, and you can re-run it with `-c`.
 - **Hub integration.** Push tokenizers, datasets and models to the Hugging Face Hub with one flag.
 
