@@ -4,12 +4,19 @@ Every option can be set with a flag or in a JSON config file. Config files make 
 
 ## Get a template
 
-`--print-config` prints the fully resolved config and exits without loading anything:
+`--print-config` prints the config and exits without loading anything:
 
 ```bash
 pretrainer tokenizer train --print-config > tokenizer.json
 pretrainer data prepare --print-config > data.json
 ```
+
+!!! warning "Windows PowerShell 5.1"
+    There, `>` can write UTF-16, which pretrainer can't read. Use `Out-File` instead:
+
+    ```powershell
+    pretrainer tokenizer train --print-config | Out-File -Encoding ascii tokenizer.json
+    ```
 
 Combine it with other flags to see what they resolve to:
 
@@ -46,9 +53,11 @@ Nested sections such as `dataset` are **merged** key by key, so `--max-docs 1000
 
 For tokenizers, `base_tokenizer` and `model_max_length` default to `null`, which means "use the [`model_type` preset](tokenizers.md#model-types)". `--print-config` shows the resolved values. The `pretrainer_tokenizer_config.json` saved with a trained tokenizer also contains the resolved values, so it replays the exact run.
 
+`model init` and `train mlm` keep automatic settings as `null` in both `--print-config` and the saved config. Examples are the preset dimensions, `mlm_probability`, `bf16` and `attn_implementation`. They are worked out when the command runs, so they can depend on your GPU. `model_stats.json` and `train_stats.json` record many of the values used, including the model's shape, the masking rate and the attention implementation.
+
 ## Saved configs
 
-Every run saves its resolved config next to the output:
+Every run saves its config next to the output:
 
 | Command | Saved as |
 |---|---|
@@ -58,6 +67,9 @@ Every run saves its resolved config next to the output:
 | `train mlm` | `<output_dir>/pretrainer_train_config.json` |
 
 Pass the saved file to `-c` to re-run, or edit it to start a new experiment.
+
+!!! warning
+    A saved config includes its original `output_dir`, so re-running it overwrites that folder's results. Pass a new `-o` to keep them.
 
 ## Validation
 

@@ -69,6 +69,8 @@ The `train` split is used for training (`--train-split`). Evaluation uses `--eva
 
 `--mlm-probability` is the fraction of tokens selected for prediction. The default is 0.3 for ModernBERT, following the ModernBERT recipe, and 0.15 for BERT and RoBERTa. Of the selected tokens, 80% are replaced by the mask token, 10% by a random token, and 10% are left unchanged.
 
+Masking more tokens makes prediction harder, so only compare losses or perplexities between runs that use the same `--mlm-probability`.
+
 ## Schedule
 
 | Flag | Default | |

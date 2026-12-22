@@ -32,7 +32,7 @@ pretrainer tokenizer train --dataset roneneldan/TinyStories --model-type roberta
 pretrainer tokenizer train --dataset roneneldan/TinyStories --base-tokenizer FacebookAI/xlm-roberta-base --vocab-size 16384
 ```
 
-`--model-max-length` overrides the preset's maximum length. The tokenizer stores this value, and models built from it will use it.
+`--model-max-length` overrides the preset's maximum length. This value is stored in the tokenizer only. A model's limit is set by [`model init --max-length`](model-init.md#maximum-length).
 
 ## Vocabulary size
 
@@ -40,7 +40,11 @@ pretrainer tokenizer train --dataset roneneldan/TinyStories --base-tokenizer Fac
 
 - Use a **multiple of 64**. Embedding matrices whose size is a multiple of 64 run faster on GPUs, and pretrainer logs a warning otherwise. `training_stats.json` records both the real size and `vocab_size_padded_to_64`.
 - Rough guide: a simple single-language corpus such as TinyStories needs only about 8k tokens. 32k is a common size for a few languages, and larger multilingual models use 50k to 65k ([AfriModernBERT](../afrimodernbert.md) uses 65,024 for 16 languages).
-- The final vocab can be slightly smaller than requested if the corpus is too small to learn that many merges.
+- The final size can differ from the request:
+    - **ModernBERT** tokenizers come out slightly **larger**, because the base tokenizer's extra added tokens are kept. For example, a request for 8,192 can give 8,301.
+    - Any tokenizer comes out **smaller** if the corpus is too small to learn that many merges.
+
+    `model init` rounds the real size up to a multiple of 64, so either case is fine.
 
 `--min-frequency` (default `2`) is the minimum number of times a pair must occur before it can become a merge.
 

@@ -5,6 +5,9 @@ This walkthrough trains a tokenizer, turns the same text into packed datasets, a
 !!! info "Other data"
     Point any step at another Hub dataset with `--dataset`, at local files with `--dataset text --data-files ...`, or at the multilingual FineWeb-2 corpus with `--dataset HuggingFaceFW/fineweb-2 --subsets swh_Latn,amh_Ethi`. See [Choosing your data](../guide/datasets.md).
 
+!!! note "Windows PowerShell"
+    The multi-line commands in these docs end lines with `\`, which is for bash. In PowerShell, use a backtick (`` ` ``) instead, or put the command on one line.
+
 ## 1. Train a tokenizer
 
 ```bash
@@ -29,7 +32,7 @@ print(tok.tokenize("Once upon a time, there was a little girl named Lily."))
 ```
 
 !!! tip "Do a dry run first"
-    Add `--print-config` to any command. It prints the fully resolved configuration and exits without loading any data. This is a quick way to check your flags.
+    Add `--print-config` to any command. It prints the configuration and exits without loading any data. This is a quick way to check your flags.
 
 ## 2. Prepare the pretraining data
 
@@ -94,25 +97,42 @@ print(fill(f"Once upon a time, there was a little {fill.tokenizer.mask_token} na
 
 See [MLM pretraining](../guide/pretraining.md).
 
-## 5. Save your setup as a config file
+## 5. Change a run from its config file
 
-Every run writes its resolved config next to its output. To repeat a run exactly, or to change it, start from that file:
+Every run writes its config next to its output. To change a run, start from that file and pass a new output folder with `-o`:
 
 ```bash
-pretrainer tokenizer train -c tokenizer/pretrainer_tokenizer_config.json --vocab-size 50368
-pretrainer data prepare -c data/pretrainer_data_config.json --chunk-sizes 1024
-pretrainer train mlm -c mlm-512/pretrainer_train_config.json --epochs 2
+pretrainer tokenizer train -c tokenizer/pretrainer_tokenizer_config.json --vocab-size 16384 -o tokenizer-16k
+pretrainer data prepare -c data/pretrainer_data_config.json --chunk-sizes 1024 -o data-1024
+pretrainer train mlm -c mlm-512/pretrainer_train_config.json --epochs 2 -o mlm-512-2ep
 ```
+
+!!! warning "Without `-o`, a re-run overwrites the original"
+    The saved config includes the original output folder. A new tokenizer also needs new data and a new model, because token ids differ between tokenizers.
 
 Flags always override the file. See [Config files](../guide/config-files.md).
 
 ## 6. Share on the Hub (optional)
 
+[Log in](installation.md#log-in-to-the-hugging-face-hub-optional), then upload what you already built. Nothing is re-run.
+
+The tokenizer and the model:
+
 ```bash
 pretrainer tokenizer push ./tokenizer your-name/my-tokenizer
-pretrainer data prepare -c data/pretrainer_data_config.json --push-to-hub --hub-repo-id your-name/my-data
-pretrainer train mlm -c mlm-512/pretrainer_train_config.json --push-to-hub --hub-repo-id your-name/my-model
+hf upload your-name/my-model mlm-512 . --exclude "checkpoint-*"
 ```
+
+The packed data, with one config per chunk size:
+
+```python
+from datasets import load_from_disk
+
+for name in ("chunk_128", "chunk_512"):
+    load_from_disk(f"data/{name}").push_to_hub("your-name/my-data", config_name=name)
+```
+
+To upload as part of a run instead, add `--push-to-hub --hub-repo-id ...` to the command. See [Hugging Face Hub](../guide/hub.md).
 
 ## What's next
 

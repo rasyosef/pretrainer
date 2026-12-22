@@ -15,24 +15,24 @@ Written by `pretrainer tokenizer train` to `output_dir` (default `tokenizer/`).
 ```json
 {
   "tokenizer_model": "BPE",
-  "vocab_size": 8192,
-  "vocab_size_padded_to_64": 8192,
+  "vocab_size": 7798,
+  "vocab_size_padded_to_64": 7808,
   "special_tokens": {
-    "cls_token": {"token": "[CLS]", "id": 1},
-    "sep_token": {"token": "[SEP]", "id": 2},
+    "cls_token": {"token": "[CLS]", "id": 3},
+    "sep_token": {"token": "[SEP]", "id": 4},
     "...": "..."
   },
   "model_max_length": 8192,
-  "total_docs": 100000,
+  "total_docs": 2000,
   "subsets": [
-    {"subset": "roneneldan/TinyStories", "docs": 100000, "repeat": 1, "chars": 88123456}
+    {"subset": "roneneldan/TinyStories", "docs": 2000, "repeat": 1, "chars": 1747185}
   ],
-  "training_seconds": 312.4,
-  "sample": {"text": "…", "tokens": ["…"]}
+  "training_seconds": 182.7,
+  "sample": {"text": "One hot day, Robert and his dad …", "tokens": ["One", "Ġhot", "Ġday", ",", "…"]}
 }
 ```
 
-The ids and numbers above are illustrative.
+This comes from a small run: `--vocab-size 8192 --max-docs 2000` on TinyStories. The vocabulary is smaller than requested because 2,000 stories are too few to learn 8,192 tokens. See [Vocabulary size](../guide/tokenizers.md#vocabulary-size).
 
 | Field | Meaning |
 |---|---|
@@ -59,24 +59,32 @@ Written by `pretrainer data prepare` to `output_dir` (default `data/`).
 ```json
 {
   "tokenizer": "./tokenizer",
-  "vocab_size": 8192,
+  "vocab_size": 7798,
   "add_special_tokens": true,
-  "total_docs": 100000,
-  "total_tokens": 145678901,
+  "total_docs": 2000,
+  "total_tokens": 427724,
   "subsets": [
-    {"subset": "roneneldan/TinyStories", "docs": 100000, "repeat": 1, "chars": 88123456}
+    {"subset": "roneneldan/TinyStories", "docs": 2000, "repeat": 1, "chars": 1747185}
   ],
   "chunk_sizes": {
+    "128": {
+      "chunks": {"train": 3308, "validation": 33},
+      "packed_tokens": 427648,
+      "dropped_tokens": 76,
+      "path": "data/chunk_128"
+    },
     "512": {
-      "chunks": {"train": 281682, "validation": 2845},
-      "packed_tokens": 145678848,
-      "dropped_tokens": 53,
+      "chunks": {"train": 826, "validation": 8},
+      "packed_tokens": 427008,
+      "dropped_tokens": 716,
       "path": "data/chunk_512"
     }
   },
-  "seconds": 845.2
+  "seconds": 136.8
 }
 ```
+
+This comes from the same 2,000 stories, prepared with `--chunk-sizes 128,512 --validation-size 0.01`.
 
 | Field | Meaning |
 |---|---|
@@ -101,11 +109,11 @@ Written by `pretrainer model init` to `output_dir` (default `model/`).
 ```json
 {
   "model_type": "modernbert",
-  "parameters": 34027360,
-  "embedding_parameters": 3145728,
-  "non_embedding_parameters": 30881632,
-  "vocab_size": 8192,
-  "tokenizer_vocab_size": 8192,
+  "parameters": 33837440,
+  "embedding_parameters": 2998272,
+  "non_embedding_parameters": 30839168,
+  "vocab_size": 7808,
+  "tokenizer_vocab_size": 7798,
   "hidden_size": 384,
   "num_hidden_layers": 16,
   "num_attention_heads": 6,
@@ -116,7 +124,7 @@ Written by `pretrainer model init` to `output_dir` (default `model/`).
 }
 ```
 
-The numbers above are illustrative. `vocab_size` is the embedding size, padded to a multiple of 64. `max_length` is the longest input the model accepts. For RoBERTa this is `max_position_embeddings` minus the reserved position rows.
+This is a ModernBERT `small` with `--max-length 512`, built for the tokenizer above. `vocab_size` is the embedding size, padded to a multiple of 64. `max_length` is the longest input the model accepts. For RoBERTa this is `max_position_embeddings` minus the reserved position rows.
 
 ## Training folder
 
@@ -135,7 +143,7 @@ Written by `pretrainer train mlm` to `output_dir` (default `mlm/`).
 {
   "model": "out/tinystories-small-init",
   "model_type": "modernbert",
-  "parameters": 34027360,
+  "parameters": 34034560,
   "data": "out/tinystories-data/chunk_128",
   "context_length": 128,
   "max_position_embeddings": 512,

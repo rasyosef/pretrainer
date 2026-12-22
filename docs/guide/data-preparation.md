@@ -104,7 +104,7 @@ The summary table printed at the end shows the train and validation chunks, the 
 
     ```bash
     pretrainer data prepare --tokenizer ./tokenizer \
-        --dataset json --data-files data/*.jsonl --text-column content \
+        --dataset json --data-files "data/*.jsonl" --text-column content \
         --chunk-sizes 512
     ```
 

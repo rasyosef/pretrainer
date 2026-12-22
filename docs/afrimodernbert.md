@@ -87,7 +87,7 @@ This tokenizes every document of the 16 languages once, then packs them into 512
 pretrainer model init -c examples/afrimodernbert_model.json
 ```
 
-This builds AfriModernBERT-small and writes it to `out/afrimodernbert-small-init`. The shape is 384 hidden, 16 layers, 6 heads, a 1152-wide feed-forward, 128-token local attention and global attention in every third layer. With the vocabulary padded to 65,152, it has 55.9M parameters, 25.0M of them in the embeddings.
+This builds AfriModernBERT-small and writes it to `out/afrimodernbert-small-init`. The shape is 384 hidden, 16 layers, 6 heads, a 1152-wide feed-forward, 128-token local attention and global attention in every third layer. The trained tokenizer has slightly more than the 65,024 tokens requested, because ModernBERT's [extra added tokens are kept](guide/tokenizers.md#vocabulary-size). With the vocabulary padded to 65,152, it has 55.9M parameters, 25.0M of them in the embeddings.
 
 ```json
 --8<-- "examples/afrimodernbert_model.json"
@@ -129,6 +129,8 @@ Validation perplexity of the original runs:
 | after phase 1 (512 tokens) | 7.79 |
 | after phase 2 (4096 tokens) | 4.17 |
 
+Phase 1 masks 30% of tokens and phase 2 masks 15%, which is an easier task. The drop from 7.79 to 4.17 therefore reflects the lower masking rate as well as the longer context and extra training.
+
 Try the final model:
 
 ```python
@@ -150,5 +152,7 @@ pretrainer data prepare -c examples/afrimodernbert_data.json --tokenizer out/tok
     --subsets amh_Ethi,swh_Latn,hau_Latn --repeat amh_Ethi=2 --max-docs 20000 --streaming -o out/data-small
 pretrainer model init -c examples/afrimodernbert_model.json --tokenizer out/tok-small -o out/model-small
 pretrainer train mlm -c examples/afrimodernbert_mlm_512.json --model out/model-small \
-    --data out/data-small/chunk_512 --max-steps 1000 -o out/mlm-small-512
+    --data out/data-small/chunk_512 --max-steps 1000 --warmup-steps 50 -o out/mlm-small-512
 ```
+
+`--warmup-steps 50` replaces the config's 5,000 warmup steps, which are longer than this whole run.

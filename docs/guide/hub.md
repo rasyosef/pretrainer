@@ -1,6 +1,6 @@
 # Hugging Face Hub
 
-Log in once with `huggingface-cli login`, or set `HF_TOKEN`. Repos are created if they don't exist yet.
+Log in once with `hf auth login`, or set `HF_TOKEN`. Repos are created if they don't exist yet.
 
 ## Tokenizers
 
@@ -61,7 +61,13 @@ pretrainer model init --tokenizer ./tokenizer --model-size small --push-to-hub -
 pretrainer train mlm --model model --data data/chunk_512 --push-to-hub --hub-repo-id your-name/my-model
 ```
 
-`model init` uploads the initialized folder. `train mlm` pushes each checkpoint as it is saved and the final model at the end. Train from a Hub model, or from Hub data pushed by `data prepare`:
+`model init` uploads the initialized folder. `train mlm` pushes each checkpoint as it is saved and the final model at the end. To upload a model you already trained, without its checkpoints:
+
+```bash
+hf upload your-name/my-model mlm-512 . --exclude "checkpoint-*"
+```
+
+Train from a Hub model, or from Hub data pushed by `data prepare`:
 
 ```bash
 pretrainer train mlm --model your-name/my-model --model-revision <commit> \
