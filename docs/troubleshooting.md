@@ -26,7 +26,11 @@ Your dataset stores its text under another column name. The error message lists 
 
 ### "Could not load tokenizer …"
 
-The `--tokenizer` given to `data prepare` is neither an existing local folder nor a Hub repo you can access. Check the path, or run `huggingface-cli login` for private repos.
+The `--tokenizer` given to `data prepare`, `model init` or `train mlm` is neither an existing local folder nor a Hub repo you can access. Check the path, or run `huggingface-cli login` for private repos. Without `--tokenizer`, `train mlm` loads the tokenizer saved in the `--model` folder.
+
+### "Could not load model …"
+
+The `--model` given to `train mlm` is neither a model folder nor a Hub repo you can access. Create one with `pretrainer model init`, check `--model-revision`, or run `huggingface-cli login` for private repos.
 
 ### "No full N-token chunk could be built …"
 

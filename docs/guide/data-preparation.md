@@ -117,3 +117,5 @@ The summary table printed at the end shows the train and validation chunks, the 
     ```
 
 Every flag is listed in the [CLI reference](../reference/cli.md#pretrainer-data-prepare).
+
+Next: [initialize a model](model-init.md) and [pretrain it](pretraining.md) on these chunks.
