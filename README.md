@@ -102,4 +102,9 @@ AfriModernBERT-small (16 African languages from FineWeb-2, 65k vocab, 512 then 4
 ```bash
 huggingface-cli login
 pretrainer tokenizer push ./tokenizer your-name/my-tokenizer
+pretrainer data prepare ... --push-to-hub --hub-repo-id your-name/my-data       # one config per chunk size
+pretrainer model init ... --push-to-hub --hub-repo-id your-name/my-model-init
+pretrainer train mlm ... --push-to-hub --hub-repo-id your-name/my-model         # every checkpoint + final model
 ```
+
+Add `--private` for a private repo. Hub ids also work as inputs: `--model your-name/my-model`, `--data your-name/my-data --data-config-name chunk_512`. See the [Hub guide](https://rasyosef.github.io/pretrainer/guide/hub/).
