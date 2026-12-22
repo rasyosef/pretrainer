@@ -47,15 +47,15 @@ def pack_ids(seqs: list[list[int]], chunk_size: int) -> list[list[int]]:
     return [flat[i : i + chunk_size] for i in range(0, n, chunk_size)]
 
 
-def load_tokenizer(name_or_path: str):
+def load_tokenizer(name_or_path: str, revision: str | None = None):
     from transformers import AutoTokenizer
 
     try:
-        return AutoTokenizer.from_pretrained(name_or_path)
+        return AutoTokenizer.from_pretrained(name_or_path, **({"revision": revision} if revision else {}))
     except OSError as e:
         raise ValueError(
             f"Could not load tokenizer {name_or_path!r}: not a local folder or a Hub id you can "
-            "access. Pass --tokenizer <path or user/repo> (run `huggingface-cli login` for private "
+            "access. Pass --tokenizer <path or user/repo> (run `hf auth login` for private "
             f"repos). ({e})"
         ) from None
 

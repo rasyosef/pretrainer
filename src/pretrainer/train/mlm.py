@@ -187,7 +187,10 @@ def pretrain_mlm(cfg: PretrainConfig) -> TrainResult:
         logger.info("Global RoPE theta: %s -> %s", get_global_rope_theta(hf_config), cfg.global_rope_theta)
         set_global_rope_theta(hf_config, cfg.global_rope_theta)
 
-    tokenizer = load_tokenizer(cfg.tokenizer or cfg.model)
+    if cfg.tokenizer:
+        tokenizer = load_tokenizer(cfg.tokenizer)
+    else:
+        tokenizer = load_tokenizer(cfg.model, revision=cfg.model_revision)
     if tokenizer.mask_token_id is None:
         raise ValueError("The tokenizer has no mask token, which MLM needs.")
     if len(tokenizer) > hf_config.vocab_size:

@@ -1,4 +1,4 @@
-"""Hugging Face Hub helpers. Auth comes from HF_TOKEN or `huggingface-cli login`."""
+"""Hugging Face Hub helpers. Auth comes from HF_TOKEN or `hf auth login`."""
 
 from __future__ import annotations
 

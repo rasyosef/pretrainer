@@ -10,6 +10,12 @@ def test_json_roundtrip(tmp_path):
     assert TokenizerTrainingConfig.from_json_file(path) == cfg
 
 
+def test_json_file_with_byte_order_mark(tmp_path):
+    path = tmp_path / "cfg.json"
+    path.write_text('{"vocab_size": 8192}', encoding="utf-8-sig")
+    assert TokenizerTrainingConfig.from_json_file(path).vocab_size == 8192
+
+
 def test_override_precedence():
     base = TokenizerTrainingConfig.from_dict(
         {"vocab_size": 1000, "dataset": {"subsets": ["a", "b"], "max_docs_per_subset": 10}}

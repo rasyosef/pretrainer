@@ -5,7 +5,7 @@ from typer.testing import CliRunner
 
 from pretrainer.cli import app
 from pretrainer.config import PretrainConfig
-from pretrainer.train.mlm import plan_steps
+from pretrainer.train.mlm import plan_steps, pretrain_mlm
 
 runner = CliRunner()
 
@@ -176,6 +176,30 @@ def test_data_parent_folder_is_reported(tmp_path, jsonl_corpus, local_tokenizer)
     ])
     assert result.exit_code == 1
     assert "chunk folder" in _text(result) and "chunk_8: pick one" in _text(result)
+
+
+@pytest.mark.parametrize(("own_tokenizer", "expected"), [(False, "abc123"), (True, None)])
+def test_model_revision_applies_to_the_models_tokenizer(
+    tmp_path, jsonl_corpus, local_tokenizer, monkeypatch, own_tokenizer, expected
+):
+    import pretrainer.data.pack as pack
+
+    data = _prepare(tmp_path, jsonl_corpus["a"], local_tokenizer)
+    model = _init(tmp_path, local_tokenizer)
+    calls = []
+
+    def fake_load(name, revision=None):
+        calls.append((name, revision))
+        raise ValueError("stop here")
+
+    monkeypatch.setattr(pack, "load_tokenizer", fake_load)
+    cfg = PretrainConfig(
+        model=str(model), model_revision="abc123", data=str(data / "chunk_8"),
+        tokenizer=local_tokenizer if own_tokenizer else None, output_dir=str(tmp_path / "out"),
+    )
+    with pytest.raises(ValueError, match="stop here"):
+        pretrain_mlm(cfg)
+    assert calls == [(local_tokenizer if own_tokenizer else str(model), expected)]
 
 
 def test_missing_model_is_reported(tmp_path):

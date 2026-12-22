@@ -68,7 +68,7 @@ class BaseConfig:
 
     @classmethod
     def from_json_file(cls, path: str | Path):
-        with open(path, encoding="utf-8") as f:
+        with open(path, encoding="utf-8-sig") as f:  # also accepts a byte-order mark
             return cls.from_dict(json.load(f))
 
     def to_dict(self) -> dict[str, Any]:

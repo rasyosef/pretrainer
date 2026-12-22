@@ -100,7 +100,7 @@ AfriModernBERT-small (16 African languages from FineWeb-2, 65k vocab, 512 then 4
 ## Push to the Hugging Face Hub
 
 ```bash
-huggingface-cli login
+hf auth login
 pretrainer tokenizer push ./tokenizer your-name/my-tokenizer
 pretrainer data prepare ... --push-to-hub --hub-repo-id your-name/my-data       # one config per chunk size
 pretrainer model init ... --push-to-hub --hub-repo-id your-name/my-model-init
