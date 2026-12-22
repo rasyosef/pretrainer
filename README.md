@@ -8,7 +8,7 @@ What you can do:
 
 - **Train a tokenizer** on your own corpus, reusing the ModernBERT, RoBERTa or BERT tokenizer pipeline.
 - **Pretrain from scratch**: ModernBERT, RoBERTa or BERT, with `small` / `base` / `large` presets or a custom config.
-- **Continue pretraining any Hugging Face masked-language model** (XLM-RoBERTa, BERT, ModernBERT, DistilBERT, ...) on a new language or domain.
+- **Continue pretraining any Hugging Face masked-language model** (XLM-RoBERTa, BERT, ModernBERT, DistilBERT, ...) on a new language, or on specialized text such as legal or medical documents (domain adaptation).
 - **Extend the context length**: pretrain on short chunks first, then on long ones.
 - **Use any text data**: Hub datasets or local files, streamed, with per-language caps and upsampling to balance a mix.
 - **Reproduce runs** from the JSON config that every step saves.
@@ -86,7 +86,7 @@ ModernBERT uses Flash Attention 2 automatically when `flash-attn` is installed a
 
 ## Continue pretraining an existing model
 
-`--model` also takes any masked-language model on the Hugging Face Hub, so you can adapt one to a new language or domain. Skip the tokenizer and init steps, and pack your data with the model's own tokenizer:
+`--model` also takes any masked-language model on the Hugging Face Hub, so you can adapt one to a new language (language adaptation) or to specialized text such as legal or medical documents (domain adaptation). Skip the tokenizer and init steps, and pack your data with the model's own tokenizer:
 
 ```bash
 # tokenize and pack the new data with the model's own tokenizer

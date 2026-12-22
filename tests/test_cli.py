@@ -5,6 +5,8 @@ import os
 import subprocess
 import sys
 
+import pytest
+
 NOISY_EXIT = '''
 import atexit, time
 atexit.register(time.sleep, 0.3)  # runs after logging.shutdown, like a slow library teardown
@@ -42,6 +44,26 @@ def test_redirected_output_is_utf8():
     )
     assert result.returncode == 0, result.stderr
     assert json.loads(result.stdout.decode("utf-8"))["new_special_tokens"] == ["Ġx"]
+
+
+def test_data_files_glob_is_not_expanded(tmp_path):
+    """On Windows, Typer would turn a quoted pattern into one argument per matching file."""
+    for name in ("a.txt", "b.txt"):
+        (tmp_path / name).write_text("hello\n", encoding="utf-8")
+    pattern = str(tmp_path / "*.txt")
+    result = _run(
+        "-m", "pretrainer", "tokenizer", "train", "--dataset", "text", "--data-files", pattern,
+        "--print-config",
+    )
+    assert result.returncode == 0, result.stderr
+    assert pattern in json.dumps(json.loads(result.stdout)["dataset"]["data_files"]).replace("\\\\", "\\")
+
+
+@pytest.mark.skipif(os.name != "nt", reason="other shells expand ~ themselves")
+def test_home_dir_is_expanded_on_windows():
+    result = _run("-m", "pretrainer", "tokenizer", "train", "-o", "~/out", "--print-config")
+    assert result.returncode == 0, result.stderr
+    assert json.loads(result.stdout)["output_dir"] == os.path.expanduser("~/out")
 
 
 def test_exit_with_threads_still_logging():

@@ -41,6 +41,7 @@ pytest -m "not network"   # skip tests that download base tokenizers
 - Validation that needs no I/O goes in `__post_init__`. Validation that only matters when loading data goes in `check_ready()` (`DatasetConfig`, `PretrainConfig`).
 - Keep heavy imports (`datasets`, `transformers`) inside functions so the CLI starts fast.
 - A new option needs three things: a config field, a CLI flag that defaults to `None`, and an entry in the overrides dict in the command's `cli/*.py` (dataset flags: `cli/_common.py`). Then document it: add it to `docs/reference/config.md` and the relevant `docs/guide/*.md` page, and regenerate `docs/reference/cli.md` (see Docs).
+- `_RootGroup` (`cli/__init__.py`) stops Typer expanding `*` in arguments on Windows, so `--data-files` patterns reach `datasets`. Test it through a subprocess: `CliRunner` passes args explicitly and skips that code.
 - Upsampling: each subset is iterated once to count docs, then replayed. Explicit `repeat` wins over `upsample_tiers`, and the first matching tier applies.
 - BPE tokenizers get `clean_up_tokenization_spaces = False`, because cleanup corrupts decoding.
 - `vocab_size` should be a multiple of 64 (a warning is logged otherwise).

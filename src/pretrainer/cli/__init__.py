@@ -2,11 +2,13 @@
 
 import atexit
 import logging
+import os
 import sys
 
 import typer
 from rich.console import Console
 from rich.logging import RichHandler
+from typer.core import TyperGroup
 
 from .. import __version__
 from .data import app as data_app
@@ -14,7 +16,22 @@ from .model import app as model_app
 from .tokenizer import app as tokenizer_app
 from .train import app as train_app
 
+
+class _RootGroup(TyperGroup):
+    """Keeps wildcards such as ``--data-files "corpus/*.txt"`` intact on Windows.
+
+    Typer expands them there, even when quoted, into one argument per file. ``~`` and environment
+    variables are still expanded, because cmd and PowerShell don't do it for every argument.
+    """
+
+    def main(self, args=None, **kwargs):
+        if args is None and os.name == "nt":
+            args = [os.path.expandvars(os.path.expanduser(a)) for a in sys.argv[1:]]
+        return super().main(args=args, **kwargs)
+
+
 app = typer.Typer(
+    cls=_RootGroup,
     name="pretrainer",
     help="pretrainer: pretrain ModernBERT, RoBERTa or BERT encoders from scratch.",
     no_args_is_help=True,

@@ -58,7 +58,12 @@ The new value is saved in the output model's config. The option only applies to 
 
 ## Continued pretraining of an existing model
 
-`--model` also accepts any **masked-language model** on the Hugging Face Hub, so you can adapt a published model to a new language or domain instead of starting from random weights. Skip `tokenizer train` and `model init`, and run two commands:
+`--model` also accepts any **masked-language model** on the Hugging Face Hub, so you can adapt a published model instead of starting from random weights. There are two common uses:
+
+- **Language adaptation**: train a multilingual model further on a language it handles poorly.
+- **Domain adaptation**: train a model further on specialized text, such as legal, medical or scientific documents, before fine-tuning it on a task in that domain.
+
+Both skip `tokenizer train` and `model init`, and take two commands. For example, to adapt XLM-RoBERTa to Swahili:
 
 ```bash
 # tokenize and pack the new data with the model's own tokenizer
@@ -68,6 +73,16 @@ pretrainer data prepare --dataset HuggingFaceFW/fineweb-2 --subsets swh_Latn --m
 # continue pretraining from the published weights
 pretrainer train mlm --model FacebookAI/xlm-roberta-base --data data-xlmr/chunk_512 \
     --lr 5e-5 --batch-size 16 -o xlmr-swahili
+```
+
+To adapt ModernBERT to a legal domain, using your own JSONL file:
+
+```bash
+pretrainer data prepare --dataset json --data-files legal.jsonl --text-column text \
+    --tokenizer answerdotai/ModernBERT-base --chunk-sizes 512 --validation-size 0.01 -o data-legal
+
+pretrainer train mlm --model answerdotai/ModernBERT-base --data data-legal/chunk_512 \
+    --lr 5e-5 -o modernbert-legal
 ```
 
 It works with the architectures that `AutoModelForMaskedLM` supports, including BERT, RoBERTa, XLM-RoBERTa, ModernBERT and DistilBERT. Decoder models such as GPT and Llama are not supported.
