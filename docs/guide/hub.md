@@ -54,6 +54,20 @@ ds = load_dataset("your-name/my-data", "chunk_512")
     load_from_disk("data/chunk_512").push_to_hub("your-name/my-data", config_name="chunk_512")
     ```
 
+## Models
+
+```bash
+pretrainer model init --tokenizer ./tokenizer --model-size small --push-to-hub --hub-repo-id your-name/my-model-init
+pretrainer train mlm --model model --data data/chunk_512 --push-to-hub --hub-repo-id your-name/my-model
+```
+
+`model init` uploads the initialized folder. `train mlm` pushes each checkpoint as it is saved and the final model at the end. Train from a Hub model, or from Hub data pushed by `data prepare`:
+
+```bash
+pretrainer train mlm --model your-name/my-model --model-revision <commit> \
+    --data your-name/my-data --data-config-name chunk_4096 -o mlm-4096
+```
+
 ## Visibility
 
 `--private` / `--public` sets the visibility of a new repo. The default is public.

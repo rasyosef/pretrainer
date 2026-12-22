@@ -2,7 +2,7 @@
 
 [![docs](https://github.com/rasyosef/pretrainer/actions/workflows/docs.yml/badge.svg)](https://rasyosef.github.io/pretrainer/)
 
-Pretrain ModernBERT, RoBERTa or BERT encoders from scratch. Right now it trains tokenizers and prepares packed pretraining data; MLM pretraining is coming next.
+Pretrain ModernBERT, RoBERTa or BERT encoders from scratch: train a tokenizer, pack the data at one or more context lengths, initialize a model and pretrain it with MLM, short context first and then long.
 
 **Documentation: <https://rasyosef.github.io/pretrainer/>** (quickstart, user guide, CLI and config reference).
 
@@ -51,6 +51,28 @@ ds = load_from_disk("data/chunk_512")   # DatasetDict with train / validation
 
 `--tokenizer` takes a local folder or a Hub id (e.g. `answerdotai/ModernBERT-base`, or a tokenizer you pushed with `pretrainer tokenizer push`), and `--dataset` takes any Hub dataset id. It takes the same dataset flags as `tokenizer train` (`--max-docs`, `--repeat`, `--upsample-tiers`, ...). Add `--push-to-hub --hub-repo-id you/my-data` to upload every size as a config of one dataset repo.
 
+## Initialize a model
+
+```bash
+pretrainer model init --tokenizer ./tokenizer --model-type modernbert --model-size small -o model
+```
+
+This creates a random model whose vocabulary size (padded to a multiple of 64) and special-token ids come from your tokenizer. `--model-size small|base|large` picks a preset. Override single dimensions with `--hidden-size`, `--num-layers`, `--num-heads`, `--intermediate-size` and `--max-length`, set any other HF config key with `--config-override key=value`, or start from your own config with `--base-config`.
+
+## Pretrain with MLM
+
+The context length is the length of the packed examples, so the same command runs every phase. Point it at a different chunk size each time:
+
+```bash
+# phase 1: 512 tokens, from the initialized model
+pretrainer train mlm --model model --data data/chunk_512 --epochs 1 --batch-size 128 --lr 5e-4 --warmup-steps 5000 -o mlm-512
+
+# phase 2: context extension to 4096 tokens, from phase 1
+pretrainer train mlm --model mlm-512 --data data/chunk_4096 --epochs 1 --batch-size 32 --lr 1.5e-4 --warmup-steps 500 --mlm-probability 0.15 -o mlm-4096
+```
+
+ModernBERT uses Flash Attention 2 automatically when `flash-attn` is installed and a GPU is available. Pass `--global-rope-theta` to change the RoPE base for context extension, and `--training-arg key=value` for any other `TrainingArguments` setting.
+
 ## Config files
 
 ```bash
@@ -58,13 +80,16 @@ pretrainer tokenizer train --print-config > my.json         # full template
 pretrainer tokenizer train -c my.json --vocab-size 50368    # flags override the file
 ```
 
-To reproduce the AfriModernBERT tokenizer (16 African languages, 65k vocab):
+To reproduce AfriModernBERT-small (16 African languages, 65k vocab, 512 then 4096 tokens):
 
 ```bash
 pretrainer tokenizer train -c examples/afrimodernbert_tokenizer.json
+pretrainer model init -c examples/afrimodernbert_model.json
+pretrainer train mlm -c examples/afrimodernbert_mlm_512.json
+pretrainer train mlm -c examples/afrimodernbert_mlm_4096.json
 ```
 
-The same works for `pretrainer data prepare --print-config` / `-c`. Run `pretrainer tokenizer train --help` or `pretrainer data prepare --help` to see every option.
+(Prepare the data in between, see the [example docs](https://rasyosef.github.io/pretrainer/examples/afrimodernbert/).) Every command takes `--print-config` / `-c`. Run `pretrainer <command> --help` to see every option.
 
 ## Push to the Hugging Face Hub
 

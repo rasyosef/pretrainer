@@ -44,6 +44,30 @@ Use `--model-type bert` (cased) if your languages use tone marks or other diacri
 
 The chunk sizes are longer than the maximum length stored in the tokenizer. That's fine if the model you will train supports that length. Otherwise, lower `--chunk-sizes` or retrain the tokenizer with a higher `--model-max-length`.
 
+### "… is not a saved dataset. Point --data at a chunk folder …"
+
+`train mlm --data` takes one chunk folder, such as `data/chunk_512`, not the `data/` folder that holds them all.
+
+### "The data has N-token examples but this bert model supports at most M positions"
+
+BERT and RoBERTa learn one embedding per position, so they cannot train on sequences longer than the `--max-length` they were initialized with. Re-run `model init` with a larger `--max-length`, or prepare shorter chunks. ModernBERT does not have this limit.
+
+### "Unknown TrainingArguments key(s) in training_args …"
+
+A `--training-arg` key, or a key in `training_args`, is not a `transformers.TrainingArguments` field. Check the spelling against the hint.
+
+### "training_args keys with a dedicated setting …"
+
+Use the dedicated flag or key, for example `--lr` instead of `--training-arg learning_rate=...`.
+
+### Warning: "flash-attn is installed but bf16 is off; using sdpa attention instead"
+
+Flash Attention 2 needs bf16 or fp16. Remove `--no-bf16`, or use a GPU that supports bf16.
+
+### Out of GPU memory during training
+
+Lower `--batch-size` and raise `--gradient-accumulation-steps` to keep the effective batch size the same. Long-context phases (e.g. 4096 tokens) need a much smaller per-device batch than 512-token phases.
+
 ### Windows: path too long / files in use
 
 - Use a short `--cache-dir` (e.g. `C:\tmp`) for `data prepare`, or enable [long paths](https://learn.microsoft.com/windows/win32/fileio/maximum-file-path-limitation).

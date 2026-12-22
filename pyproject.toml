@@ -17,6 +17,8 @@ dependencies = [
     "tokenizers>=0.20",
     "huggingface_hub>=0.23",
     "tqdm",
+    "torch>=2.4",
+    "accelerate>=1.0",
 ]
 
 [project.optional-dependencies]

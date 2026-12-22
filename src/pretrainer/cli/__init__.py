@@ -7,7 +7,9 @@ from rich.logging import RichHandler
 
 from .. import __version__
 from .data import app as data_app
+from .model import app as model_app
 from .tokenizer import app as tokenizer_app
+from .train import app as train_app
 
 app = typer.Typer(
     name="pretrainer",
@@ -17,6 +19,8 @@ app = typer.Typer(
 )
 app.add_typer(tokenizer_app, name="tokenizer")
 app.add_typer(data_app, name="data")
+app.add_typer(model_app, name="model")
+app.add_typer(train_app, name="train")
 
 
 def _version(value: bool) -> None:

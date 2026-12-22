@@ -41,7 +41,7 @@ pretrainer data prepare --tokenizer answerdotai/ModernBERT-base --subsets swh_La
 pretrainer data prepare --chunk-sizes 128,512,1024
 ```
 
-Each size is written to its own folder: `data/chunk_128`, `data/chunk_512`, `data/chunk_1024`. A common recipe is to pretrain mostly on short sequences (128 or 512), then continue on long ones (1024 to 8192). If a chunk size exceeds the tokenizer's `model_max_length`, pretrainer logs a warning, because your model must support that length.
+Each size is written to its own folder: `data/chunk_128`, `data/chunk_512`, `data/chunk_1024`. A common recipe is to pretrain mostly on short sequences (128 or 512), then continue on long ones (1024 to 8192). See [Short, then long context](pretraining.md#short-then-long-context). If a chunk size exceeds the tokenizer's `model_max_length`, pretrainer logs a warning, because your model must support that length.
 
 ## Validation split
 

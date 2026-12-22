@@ -16,12 +16,12 @@ from dataclasses import asdict, dataclass, field, fields, replace
 from pathlib import Path
 from typing import Any, ClassVar
 
-from .presets import PRESETS, get_preset
+from .presets import ARCH_PRESETS, MODEL_SIZES, PRESETS, get_preset
 
 FINEWEB2 = "HuggingFaceFW/fineweb-2"
 
 # Dict-valued fields that are replaced wholesale rather than merged key by key.
-_ATOMIC_DICT_FIELDS = {"repeat", "data_files"}
+_ATOMIC_DICT_FIELDS = {"repeat", "data_files", "config_overrides", "training_args"}
 
 
 def deep_merge(base: dict[str, Any], overrides: dict[str, Any]) -> dict[str, Any]:
@@ -250,3 +250,221 @@ class DataPrepConfig(BaseConfig):
             raise ValueError("num_proc must be positive or null")
         if self.push_to_hub and not self.hub_repo_id:
             raise ValueError("push_to_hub requires hub_repo_id (e.g. --hub-repo-id user/my-dataset)")
+
+
+def _check_positive(obj: Any, *names: str) -> None:
+    for name in names:
+        value = getattr(obj, name)
+        if value is not None and value <= 0:
+            raise ValueError(f"{name} must be positive or null, got {value!r}")
+
+
+@dataclass
+class ModelInitConfig(BaseConfig):
+    """Config for `pretrainer model init`: a randomly initialized masked-LM model."""
+
+    # Trained tokenizer: local folder or Hub id. Sets the vocab size and special-token ids.
+    tokenizer: str = "tokenizer"
+    # Architecture: modernbert, roberta, bert (bert-uncased is the same architecture as bert).
+    model_type: str = "modernbert"
+    # Size preset: small, base or large. Ignored when base_config is set.
+    model_size: str = "base"
+    # Start from this HF config (config.json path, folder or Hub id) instead of a size preset.
+    base_config: str | None = None
+    hidden_size: int | None = None
+    num_hidden_layers: int | None = None
+    num_attention_heads: int | None = None
+    intermediate_size: int | None = None
+    # Longest sequence the model supports. None -> 8192 (modernbert) or 512 (bert/roberta).
+    max_position_embeddings: int | None = None
+    # Any other HF config key, e.g. {"local_attention": 256, "hidden_dropout_prob": 0.0}.
+    config_overrides: dict[str, Any] = field(default_factory=dict)
+    # Embedding rows are rounded up to a multiple of this (faster matmuls).
+    pad_vocab_to_multiple_of: int = 64
+    seed: int = 42
+    output_dir: str = "model"
+    push_to_hub: bool = False
+    hub_repo_id: str | None = None
+    hub_private: bool = False
+
+    def __post_init__(self) -> None:
+        if self.model_type not in ARCH_PRESETS:
+            raise ValueError(
+                f"Unknown model_type {self.model_type!r}. Choose one of: {', '.join(ARCH_PRESETS)}"
+            )
+        if self.model_size not in MODEL_SIZES:
+            raise ValueError(
+                f"Unknown model_size {self.model_size!r}. Choose one of: {', '.join(MODEL_SIZES)}"
+            )
+        _check_positive(
+            self, "hidden_size", "num_hidden_layers", "num_attention_heads", "intermediate_size",
+            "max_position_embeddings", "pad_vocab_to_multiple_of",
+        )
+        if not isinstance(self.config_overrides, dict):
+            raise ValueError("config_overrides must be a JSON object")
+        if self.base_config is None:
+            size = ARCH_PRESETS[self.model_type].sizes[self.model_size]
+            hidden = self.hidden_size or size["hidden_size"]
+            heads = self.num_attention_heads or size["num_attention_heads"]
+            if hidden % heads:
+                raise ValueError(
+                    f"hidden_size ({hidden}) must be divisible by num_attention_heads ({heads})"
+                )
+        if self.push_to_hub and not self.hub_repo_id:
+            raise ValueError("push_to_hub requires hub_repo_id (e.g. --hub-repo-id user/my-model)")
+
+
+# PretrainConfig field -> TrainingArguments argument it sets. A key in `training_args` must not
+# set one of these (use the dedicated field instead).
+TRAINING_ARG_FIELDS = {
+    "num_train_epochs": "num_train_epochs",
+    "max_steps": "max_steps",
+    "per_device_train_batch_size": "per_device_train_batch_size",
+    "per_device_eval_batch_size": "per_device_eval_batch_size",
+    "gradient_accumulation_steps": "gradient_accumulation_steps",
+    "learning_rate": "learning_rate",
+    "lr_scheduler_type": "lr_scheduler_type",
+    "warmup_steps": "warmup_steps",
+    "weight_decay": "weight_decay",
+    "max_grad_norm": "max_grad_norm",
+    "bf16": "bf16",
+    "tf32": "tf32",
+    "torch_compile": "torch_compile",
+    "dataloader_num_workers": "dataloader_num_workers",
+    "eval_steps": "eval_steps",
+    "save_steps": "save_steps",
+    "logging_steps": "logging_steps",
+    "save_total_limit": "save_total_limit",
+    "report_to": "report_to",
+    "seed": "seed",
+    "output_dir": "output_dir",
+    "push_to_hub": "push_to_hub",
+    "hub_repo_id": "hub_model_id",
+    "hub_private": "hub_private_repo",
+}
+# Set by pretrainer itself.
+_RESERVED_TRAINING_ARGS = {"eval_strategy", "save_strategy", "logging_strategy", "do_train", "do_eval"}
+
+
+@dataclass
+class PretrainConfig(BaseConfig):
+    """Config for `pretrainer train mlm`: masked-language-model pretraining on packed chunks.
+
+    The context length is the length of the packed examples, so the same command runs short-context
+    pretraining (e.g. on chunk_512) and context extension (chunk_4096, starting from the first run).
+    """
+
+    # Model to train: a `model init` folder, a previous `train mlm` output/checkpoint, or a Hub id.
+    model: str | None = None
+    model_revision: str | None = None
+    # None -> the tokenizer saved with the model.
+    tokenizer: str | None = None
+    # Packed data: a `data prepare` chunk folder (e.g. data/chunk_512) or a Hub dataset id.
+    data: str | None = None
+    # Hub dataset config, e.g. chunk_4096 for a repo pushed by `data prepare`.
+    data_config_name: str | None = None
+    train_split: str = "train"
+    # None -> "validation", else "test", else no evaluation.
+    eval_split: str | None = None
+    max_eval_samples: int | None = None
+    # None -> 0.3 for modernbert, 0.15 for bert/roberta.
+    mlm_probability: float | None = None
+    # ModernBERT only: RoPE base of the global-attention layers (e.g. 160000 for long context).
+    global_rope_theta: float | None = None
+    # None -> flash_attention_2 for ModernBERT when flash-attn and a GPU are available, else sdpa.
+    attn_implementation: str | None = None
+    num_train_epochs: float = 1.0
+    # Total optimizer steps; overrides num_train_epochs.
+    max_steps: int | None = None
+    per_device_train_batch_size: int = 32
+    # None -> per_device_train_batch_size.
+    per_device_eval_batch_size: int | None = None
+    gradient_accumulation_steps: int = 1
+    learning_rate: float = 5e-4
+    lr_scheduler_type: str = "linear"
+    # Warmup in optimizer steps. None -> warmup_ratio of the total steps.
+    warmup_steps: int | None = None
+    warmup_ratio: float = 0.05
+    weight_decay: float = 0.01
+    max_grad_norm: float = 1.0
+    # None -> on when the GPU supports it.
+    bf16: bool | None = None
+    tf32: bool | None = None
+    torch_compile: bool = False
+    dataloader_num_workers: int = 0
+    # Evaluate and save this many times per epoch, unless eval_steps / save_steps are set.
+    evals_per_epoch: int = 4
+    eval_steps: int | None = None
+    save_steps: int | None = None
+    logging_steps: int = 100
+    # Checkpoints kept in output_dir. None -> all.
+    save_total_limit: int | None = 3
+    report_to: list[str] = field(default_factory=lambda: ["none"])
+    # true -> the latest checkpoint in output_dir; or a checkpoint path.
+    resume_from_checkpoint: bool | str | None = None
+    seed: int = 42
+    # Extra transformers.TrainingArguments kwargs, e.g. {"adam_beta2": 0.98}.
+    training_args: dict[str, Any] = field(default_factory=dict)
+    output_dir: str = "mlm"
+    push_to_hub: bool = False
+    hub_repo_id: str | None = None
+    hub_private: bool = False
+
+    def __post_init__(self) -> None:
+        if isinstance(self.report_to, str):
+            self.report_to = [s.strip() for s in self.report_to.split(",") if s.strip()]
+        if self.mlm_probability is not None and not 0 < self.mlm_probability < 1:
+            raise ValueError("mlm_probability must be in (0, 1)")
+        if not 0 <= self.warmup_ratio < 1:
+            raise ValueError("warmup_ratio must be in [0, 1)")
+        if self.num_train_epochs <= 0:
+            raise ValueError("num_train_epochs must be positive")
+        _check_positive(
+            self, "max_steps", "per_device_train_batch_size", "per_device_eval_batch_size",
+            "gradient_accumulation_steps", "learning_rate", "evals_per_epoch", "eval_steps",
+            "save_steps", "logging_steps", "save_total_limit", "max_eval_samples", "global_rope_theta",
+        )
+        if self.warmup_steps is not None and self.warmup_steps < 0:
+            raise ValueError("warmup_steps must be >= 0 or null")
+        if self.weight_decay < 0:
+            raise ValueError("weight_decay must be >= 0")
+        if self.dataloader_num_workers < 0:
+            raise ValueError("dataloader_num_workers must be >= 0")
+        if not isinstance(self.training_args, dict):
+            raise ValueError("training_args must be a JSON object")
+        by_arg = {v: k for k, v in TRAINING_ARG_FIELDS.items()}
+        clash = [k for k in self.training_args if k in by_arg]
+        if clash:
+            raise ValueError(
+                "training_args keys with a dedicated setting: "
+                + ", ".join(f"{k!r} (use {by_arg[k]!r})" for k in clash)
+            )
+        reserved = [k for k in self.training_args if k in _RESERVED_TRAINING_ARGS]
+        if reserved:
+            raise ValueError(f"training_args keys set by pretrainer: {reserved}")
+        if self.push_to_hub and not self.hub_repo_id:
+            raise ValueError("push_to_hub requires hub_repo_id (e.g. --hub-repo-id user/my-model)")
+
+    def check_ready(self) -> None:
+        """Validation that only matters when actually training."""
+        if not self.model:
+            raise ValueError(
+                "No model given: pass --model <folder or Hub id> (create one with `pretrainer model init`)"
+            )
+        if not self.data:
+            raise ValueError(
+                "No data given: pass --data <folder or Hub id> (e.g. data/chunk_512 from "
+                "`pretrainer data prepare`)"
+            )
+        import dataclasses
+
+        from transformers import TrainingArguments
+
+        known = {f.name for f in dataclasses.fields(TrainingArguments)}
+        unknown = [k for k in self.training_args if k not in known]
+        if unknown:
+            hints = []
+            for k in unknown:
+                close = difflib.get_close_matches(k, known, n=1)
+                hints.append(f"{k!r}" + (f" (did you mean {close[0]!r}?)" if close else ""))
+            raise ValueError(f"Unknown TrainingArguments key(s) in training_args: {', '.join(hints)}")

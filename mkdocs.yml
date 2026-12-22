@@ -71,11 +71,13 @@ nav:
   - User guide:
       - Training a tokenizer: guide/tokenizers.md
       - Preparing pretraining data: guide/data-preparation.md
+      - Initializing a model: guide/model-init.md
+      - MLM pretraining: guide/pretraining.md
       - Choosing your data: guide/datasets.md
       - Config files: guide/config-files.md
       - Hugging Face Hub: guide/hub.md
   - Examples:
-      - AfriModernBERT tokenizer: examples/afrimodernbert.md
+      - AfriModernBERT: examples/afrimodernbert.md
   - Reference:
       - CLI: reference/cli.md
       - Config keys: reference/config.md

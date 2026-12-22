@@ -5,8 +5,8 @@
 Pipeline status:
 1. Tokenizer training (`pretrainer tokenizer train`): done
 2. Packed, tokenized data at one or more context lengths (`pretrainer data prepare`): done
-3. Model init from a default or custom HF config: planned
-4. MLM pretraining: planned
+3. Model init from a size preset or custom HF config (`pretrainer model init`): done
+4. MLM pretraining (`pretrainer train mlm`), one run per context length: done
 
 ## Commands
 
@@ -22,25 +22,33 @@ pytest -m "not network"   # skip tests that download base tokenizers
 - `cli/_common.py`: shared CLI helpers (`_csv`, `_parse_repeat`, `_parse_tiers`, `_drop_none`), `Annotated` option types for the dataset/output flags, `dataset_overrides(...)`, `subset_table(...)`
 - `cli/tokenizer.py`: `train` and `push` commands. Flags build a nested overrides dict, filtered by `_drop_none`, then `TokenizerTrainingConfig.update(overrides).resolved()`.
 - `cli/data.py`: `prepare` command, same pattern with `DataPrepConfig`. The download `dataset.num_proc` is `--download-num-proc` here; `--num-proc` is for tokenize/pack.
+- `cli/model.py`: `init` command (`ModelInitConfig`). `cli/train.py`: `mlm` command (`PretrainConfig`). `--config-override` / `--training-arg` are repeatable `KEY=VALUE` flags parsed by `_parse_kv` (JSON values).
+- `__main__.py`: `python -m pretrainer` (and `torchrun -m pretrainer ...`)
 - `config.py`: dataclass configs on `BaseConfig` (`from_dict`, `from_json_file`, `to_json_file`, `update`), plus `deep_merge`
-- `presets.py`: `PRESETS`, the per-`model_type` `base_tokenizer` / `model_max_length` defaults
+- `presets.py`: `PRESETS`, the per-`model_type` `base_tokenizer` / `model_max_length` defaults; `ARCH_PRESETS`, the per-architecture model sizes (`small`/`base`/`large`), default max positions, default `mlm_probability` and whether positions are learned
 - `data/corpus.py`: `Corpus`, which loads subsets (streamed by default), caps, shuffles, upsamples and collects per-subset stats
 - `data/pack.py`: `prepare_data`, which materializes the `Corpus` with `Dataset.from_generator` into a temp cache, tokenizes once, then packs (`pack_ids`) and saves one `DatasetDict` per chunk size
 - `tokenizer/train.py`: `train_tokenizer`, which reuses a base fast tokenizer's pipeline through `train_new_from_iterator`
+- `model/init.py`: `build_model_config` / `init_model`: HF config from a size preset or `base_config`, then dims, then `config_overrides`; vocab padded to 64 and special ids from the tokenizer. Saves the model plus a tokenizer copy.
+- `train/mlm.py`: `pretrain_mlm`: loads a chunk folder (`load_from_disk`) or Hub dataset, reads the context length from the first example, then runs `Trainer` with `DataCollatorForLanguageModeling`. `plan_steps` derives warmup/eval/save steps.
 - `hub.py`: `push_folder_to_hub`
 
 ## Conventions
 
 - Precedence is **CLI flags > JSON config > dataclass defaults**. `resolved()` fills `base_tokenizer` / `model_max_length` from the preset when they are null.
 - Unknown config keys raise an error with a "did you mean" hint. Don't silently ignore keys.
-- `repeat` and `data_files` are replaced whole, not deep-merged (`_ATOMIC_DICT_FIELDS`).
-- Validation that needs no I/O goes in `__post_init__`. Validation that only matters when loading data goes in `DatasetConfig.check_ready()`.
+- `repeat`, `data_files`, `config_overrides` and `training_args` are replaced whole, not deep-merged (`_ATOMIC_DICT_FIELDS`).
+- Validation that needs no I/O goes in `__post_init__`. Validation that only matters when loading data goes in `check_ready()` (`DatasetConfig`, `PretrainConfig`).
 - Keep heavy imports (`datasets`, `transformers`) inside functions so the CLI starts fast.
 - A new option needs three things: a config field, a CLI flag that defaults to `None`, and an entry in the overrides dict in the command's `cli/*.py` (dataset flags: `cli/_common.py`). Then document it: add it to `docs/reference/config.md` and the relevant `docs/guide/*.md` page, and regenerate `docs/reference/cli.md` (see Docs).
 - Upsampling: each subset is iterated once to count docs, then replayed. Explicit `repeat` wins over `upsample_tiers`, and the first matching tier applies.
 - BPE tokenizers get `clean_up_tokenization_spaces = False`, because cleanup corrupts decoding.
 - `vocab_size` should be a multiple of 64 (a warning is logged otherwise).
 - `bert-uncased` lowercases and strips diacritics (e.g. Yoruba tone marks). Prefer `bert` (cased) for multilingual data.
+- `train mlm` has no context-length flag: it comes from the data (`chunk_<size>`). Context extension = run it again with `--model <previous output>` and longer chunks. ModernBERT's `max_position_embeddings` is raised when the chunks are longer (RoPE); BERT/RoBERTa (learned positions) error instead.
+- ModernBERT (transformers 5): `global_attn_every_n_layers` is only an init kwarg. `layer_types` is the stored field, so `model init` rebuilds it. RoPE theta lives in `rope_parameters["full_attention"]["rope_theta"]` (`set_global_rope_theta` also handles the legacy attribute). `model init` turns on `sparse_prediction`.
+- RoBERTa position ids start at `pad_token_id + 1`, so `model init` stores `max_length + pad_token_id + 1` positions.
+- Warmup is converted to steps by pretrainer (`warmup_ratio` is gone from `TrainingArguments`). `training_args` must not set keys that have a dedicated field (`TRAINING_ARG_FIELDS`) or that pretrainer sets itself.
 
 ## Tokenizer output directory
 
@@ -103,6 +111,47 @@ Output directory:
 | `pretrainer_data_config.json` | the resolved config; can be re-run with `-c` |
 | `data_stats.json` | per-subset docs/repeats, total tokens, chunks and dropped tokens per size |
 
+## Model init (`ModelInitConfig`)
+
+| key | default | description |
+|---|---|---|
+| `tokenizer` | `tokenizer` | sets the vocab size (padded) and special ids |
+| `model_type` | `modernbert` | `modernbert`, `roberta`, `bert`, `bert-uncased` |
+| `model_size` | `base` | `small` / `base` / `large` preset; ignored with `base_config` |
+| `base_config` | `null` | HF config path/folder/Hub id to start from |
+| `hidden_size` / `num_hidden_layers` / `num_attention_heads` / `intermediate_size` | `null` | override the preset |
+| `max_position_embeddings` | `null` | 8192 (modernbert) / 512 (bert, roberta) |
+| `config_overrides` | `{}` | any HF config key; atomic |
+| `pad_vocab_to_multiple_of` | `64` | |
+| `seed` / `output_dir` | `42` / `model` | |
+| `push_to_hub` / `hub_repo_id` / `hub_private` | `false` / `null` / `false` | |
+
+Output: the model + tokenizer copy, `pretrainer_model_config.json` and `model_stats.json` (params, shape, vocab, special ids).
+
+## MLM pretraining (`PretrainConfig`)
+
+| key | default | description |
+|---|---|---|
+| `model` / `model_revision` / `tokenizer` | `null` | model folder/checkpoint/Hub id (required); tokenizer defaults to the model's |
+| `data` / `data_config_name` | `null` | chunk folder or Hub dataset (required) + Hub config (`chunk_4096`) |
+| `train_split` / `eval_split` / `max_eval_samples` | `train` / auto / `null` | eval auto: `validation`, then `test`, else none |
+| `mlm_probability` | `null` | 0.3 modernbert, 0.15 bert/roberta |
+| `global_rope_theta` | `null` | ModernBERT only |
+| `attn_implementation` | `null` | auto: FA2 for ModernBERT on GPU with flash-attn + bf16, else sdpa |
+| `num_train_epochs` / `max_steps` | `1` / `null` | |
+| `per_device_train_batch_size` / `per_device_eval_batch_size` / `gradient_accumulation_steps` | `32` / `null` / `1` | |
+| `learning_rate` / `lr_scheduler_type` / `warmup_steps` / `warmup_ratio` | `5e-4` / `linear` / `null` / `0.05` | |
+| `weight_decay` / `max_grad_norm` | `0.01` / `1.0` | |
+| `bf16` / `tf32` / `torch_compile` / `dataloader_num_workers` | auto / auto / `false` / `0` | |
+| `evals_per_epoch` / `eval_steps` / `save_steps` / `logging_steps` / `save_total_limit` | `4` / `null` / `null` / `100` / `3` | |
+| `report_to` / `resume_from_checkpoint` / `seed` | `["none"]` / `null` / `42` | |
+| `training_args` | `{}` | extra `TrainingArguments` kwargs; atomic |
+| `output_dir` / `push_to_hub` / `hub_repo_id` / `hub_private` | `mlm` / ... | |
+
+Output: the final model + tokenizer, `checkpoint-*`, `pretrainer_train_config.json` and `train_stats.json` (context length, steps, tokens seen, losses, perplexity).
+
+`examples/afrimodernbert_model.json`, `afrimodernbert_mlm_512.json` and `afrimodernbert_mlm_4096.json` reproduce the two training notebooks.
+
 ## Docs
 
 MkDocs Material site in `docs/` (config: `mkdocs.yml`), deployed to https://rasyosef.github.io/pretrainer/ by `.github/workflows/docs.yml` on pushes to `main` (GitHub Pages source: GitHub Actions).
@@ -120,3 +169,4 @@ mkdocs build --strict         # what CI runs; broken links fail the build
 
 - `tests/conftest.py` has a `jsonl_corpus` fixture (tiny local JSONL subsets) and a `local_tokenizer` fixture (offline word-level tokenizer with `[CLS] $A [SEP]`), so no network is needed.
 - Mark tests that need internet with `@pytest.mark.network`.
+- Model/training tests use tiny models (hidden 32, 2-4 layers) on CPU with `--no-bf16 --max-steps N`. Rich wraps long error lines, so compare CLI output with whitespace collapsed (`_text(result)` in `tests/test_train.py`).

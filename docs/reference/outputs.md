@@ -84,3 +84,80 @@ Written by `pretrainer data prepare` to `output_dir` (default `data/`).
 | `chunk_sizes.<size>.chunks` | number of examples in each split |
 | `chunk_sizes.<size>.packed_tokens` | tokens kept: total chunks × size |
 | `chunk_sizes.<size>.dropped_tokens` | tokens lost to the tail of each batch |
+
+## Model folder
+
+Written by `pretrainer model init` to `output_dir` (default `model/`).
+
+| File | What it is |
+|---|---|
+| `config.json`, `model.safetensors` | the randomly initialized model; load it with `AutoModelForMaskedLM.from_pretrained(dir)` |
+| `tokenizer.json`, `tokenizer_config.json`, … | a copy of the tokenizer, so `train mlm --model <dir>` needs nothing else |
+| `pretrainer_model_config.json` | the resolved config; re-run it with `-c` |
+| `model_stats.json` | parameter counts, shape, vocab size and special-token ids |
+
+### `model_stats.json`
+
+```json
+{
+  "model_type": "modernbert",
+  "parameters": 55900000,
+  "embedding_parameters": 25018368,
+  "non_embedding_parameters": 30881632,
+  "vocab_size": 65152,
+  "tokenizer_vocab_size": 65102,
+  "hidden_size": 384,
+  "num_hidden_layers": 16,
+  "num_attention_heads": 6,
+  "intermediate_size": 1152,
+  "max_length": 4096,
+  "special_token_ids": {"pad_token_id": 5, "cls_token_id": 3, "sep_token_id": 4, "bos_token_id": 3, "eos_token_id": 4},
+  "layer_types": ["full_attention", "sliding_attention", "..."]
+}
+```
+
+The numbers above are illustrative. `vocab_size` is the embedding size, padded to a multiple of 64. `max_length` is the longest input the model accepts. For RoBERTa this is `max_position_embeddings` minus the reserved position rows.
+
+## Training folder
+
+Written by `pretrainer train mlm` to `output_dir` (default `mlm/`).
+
+| Path | What it is |
+|---|---|
+| `config.json`, `model.safetensors`, tokenizer files | the final model, ready to pass to another `train mlm --model` or `AutoModelForMaskedLM.from_pretrained` |
+| `checkpoint-<step>/` | Trainer checkpoints (model, optimizer, scheduler state); the last `save_total_limit` are kept |
+| `pretrainer_train_config.json` | the resolved config; re-run it with `-c` |
+| `train_stats.json` | statistics about the run (see below) |
+
+### `train_stats.json`
+
+```json
+{
+  "model": "model",
+  "model_type": "modernbert",
+  "parameters": 55900000,
+  "data": "data/chunk_512",
+  "context_length": 512,
+  "max_position_embeddings": 4096,
+  "global_rope_theta": 160000.0,
+  "mlm_probability": 0.3,
+  "attn_implementation": "flash_attention_2",
+  "train_examples": 9025809,
+  "eval_examples": 55913,
+  "eval_split": "validation",
+  "steps": 70515,
+  "effective_batch_size": 128,
+  "warmup_steps": 5000,
+  "tokens_seen": 4621516800,
+  "train_loss": 2.31,
+  "eval_loss": 2.05,
+  "perplexity": 7.79,
+  "seconds": 43200.0
+}
+```
+
+| Field | Meaning |
+|---|---|
+| `context_length` | tokens per training example, read from the data |
+| `tokens_seen` | steps × effective batch size × context length |
+| `eval_loss`, `perplexity` | final evaluation; `null` without an eval split |

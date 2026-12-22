@@ -35,6 +35,24 @@ def _parse_tiers(value: str) -> list[list[int]]:
     return out
 
 
+def _parse_kv(items: Optional[list[str]], param_hint: str) -> Optional[dict[str, Any]]:
+    """Parse repeated KEY=VALUE flags. Values are read as JSON (numbers, true, lists...), else strings."""
+    import json
+
+    if not items:
+        return None
+    out: dict[str, Any] = {}
+    for item in items:
+        key, sep, raw = item.partition("=")
+        if not sep or not key.strip():
+            raise typer.BadParameter(f"expected KEY=VALUE, got {item!r}", param_hint=param_hint)
+        try:
+            out[key.strip()] = json.loads(raw)
+        except json.JSONDecodeError:
+            out[key.strip()] = raw
+    return out
+
+
 def _drop_none(d: dict[str, Any]) -> dict[str, Any]:
     return {k: v for k, v in d.items() if v is not None}
 

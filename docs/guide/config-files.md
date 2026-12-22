@@ -40,7 +40,7 @@ Flags you don't pass never override the file. A config only needs the keys you w
 }
 ```
 
-Nested sections such as `dataset` are **merged** key by key, so `--max-docs 1000` keeps the `subsets` from your file. Two fields are replaced **whole** instead of merged: `dataset.repeat` and `dataset.data_files`. A `--repeat` flag replaces the file's entire `repeat` mapping.
+Nested sections such as `dataset` are **merged** key by key, so `--max-docs 1000` keeps the `subsets` from your file. Some fields are replaced **whole** instead of merged: `dataset.repeat`, `dataset.data_files`, `config_overrides` (`model init`) and `training_args` (`train mlm`). A `--repeat` flag replaces the file's entire `repeat` mapping.
 
 ## Preset fields
 
@@ -54,6 +54,8 @@ Every run saves its resolved config next to the output:
 |---|---|
 | `tokenizer train` | `<output_dir>/pretrainer_tokenizer_config.json` |
 | `data prepare` | `<output_dir>/pretrainer_data_config.json` |
+| `model init` | `<output_dir>/pretrainer_model_config.json` |
+| `train mlm` | `<output_dir>/pretrainer_train_config.json` |
 
 Pass the saved file to `-c` to re-run, or edit it to start a new experiment.
 

@@ -20,6 +20,8 @@ $ pretrainer [OPTIONS] COMMAND [ARGS]...
 
 * `tokenizer`: Train and publish tokenizers.
 * `data`: Tokenize and pack pretraining data.
+* `model`: Create models.
+* `train`: Pretrain models.
 
 ## `pretrainer tokenizer`
 
@@ -156,6 +158,136 @@ $ pretrainer data prepare [OPTIONS]
 * `--cache-dir <str>`: Scratch dir for intermediate files (deleted afterwards). Default: system temp.
 * `--push-to-hub / --no-push-to-hub`: Upload the result to the HF Hub.
 * `--hub-repo-id <str>`: Hub dataset repo, e.g. user/my-data. Each chunk size becomes a config.
+* `--private / --public`: Hub repo visibility.
+* `--print-config`: Print the resolved config as JSON and exit.
+* `--help`: Show this message and exit.
+
+## `pretrainer model`
+
+Create models.
+
+**Usage**:
+
+```console
+$ pretrainer model [OPTIONS] COMMAND [ARGS]...
+```
+
+**Options**:
+
+* `--help`: Show this message and exit.
+
+**Commands**:
+
+* `init`: Create a randomly initialized masked-LM...
+
+### `pretrainer model init`
+
+Create a randomly initialized masked-LM model sized for your tokenizer.
+
+Example: pretrainer model init --tokenizer ./tokenizer --model-type modernbert --model-size small -o model
+
+**Usage**:
+
+```console
+$ pretrainer model init [OPTIONS]
+```
+
+**Options**:
+
+* `-c, --config <file>`: JSON config file. CLI flags override its values.
+* `--tokenizer <str>`: Trained tokenizer: local folder or Hub id. Default: ./tokenizer.
+* `--model-type <str>`: modernbert, roberta, bert or bert-uncased. Default: modernbert.
+* `--model-size <str>`: Size preset: small, base or large. Default: base.
+* `--base-config <str>`: Start from this HF config (config.json, folder or Hub id) instead of a size preset.
+* `--hidden-size <int>`
+* `--num-hidden-layers, --num-layers <int>`
+* `--num-attention-heads, --num-heads <int>`
+* `--intermediate-size <int>`
+* `--max-position-embeddings, --max-length <int>`: Longest sequence the model supports. Default: 8192 (modernbert), 512 (bert/roberta).
+* `--config-override <list[str]>`: Any other HF config key, as KEY=VALUE (JSON value). Repeatable, e.g. --config-override local_attention=256.
+* `--pad-vocab-to-multiple-of <int>`: Round the embedding rows up to a multiple of this. Default: 64.
+* `--seed <int>`: Initialization seed.
+* `-o, --output-dir <str>`
+* `--push-to-hub / --no-push-to-hub`: Upload the result to the HF Hub.
+* `--hub-repo-id <str>`: Hub model repo, e.g. user/my-model-init.
+* `--private / --public`: Hub repo visibility.
+* `--print-config`: Print the resolved config as JSON and exit.
+* `--help`: Show this message and exit.
+
+## `pretrainer train`
+
+Pretrain models.
+
+**Usage**:
+
+```console
+$ pretrainer train [OPTIONS] COMMAND [ARGS]...
+```
+
+**Options**:
+
+* `--help`: Show this message and exit.
+
+**Commands**:
+
+* `mlm`: Pretrain with masked language modeling on...
+
+### `pretrainer train mlm`
+
+Pretrain with masked language modeling on packed chunks.
+
+The context length is the length of the packed examples, so run it once per phase:
+pretrainer train mlm --model model --data data/chunk_512 -o mlm-512, then
+pretrainer train mlm --model mlm-512 --data data/chunk_4096 --lr 1.5e-4 -o mlm-4096.
+
+**Usage**:
+
+```console
+$ pretrainer train mlm [OPTIONS]
+```
+
+**Options**:
+
+* `-c, --config <file>`: JSON config file. CLI flags override its values.
+* `--model <str>`: Model to train: a `model init` folder, a previous `train mlm` output or checkpoint, or a Hub id.
+* `--model-revision <str>`: Hub revision (branch, tag or commit) of --model.
+* `--tokenizer <str>`: Tokenizer folder or Hub id. Default: the one saved with the model.
+* `--mlm-probability <float>`: Fraction of tokens masked. Default: 0.3 (modernbert), 0.15 (bert/roberta).
+* `--global-rope-theta <float>`: ModernBERT: RoPE base of the global-attention layers (e.g. 160000). Default: unchanged.
+* `--attn-implementation <str>`: flash_attention_2, sdpa or eager. Default: flash_attention_2 for ModernBERT on GPU when flash-attn is installed, else sdpa.
+* `--data <str>`: Packed data: a `data prepare` chunk folder (e.g. data/chunk_512) or a Hub dataset id. Its example length is the training context length.
+* `--data-config-name <str>`: Hub dataset config, e.g. chunk_4096.
+* `--train-split <str>`: Default: train.
+* `--eval-split <str>`: Default: validation, else test, else no evaluation.
+* `--max-eval-samples <int>`: Evaluate on at most this many chunks.
+* `--learning-rate, --lr <float>`: Peak learning rate. Default: 5e-4.
+* `--batch-size, --per-device-train-batch-size <int>`: Per-device train batch. Default: 32.
+* `--eval-batch-size, --per-device-eval-batch-size <int>`: Default: the train batch size.
+* `--gradient-accumulation-steps <int>`
+* `--weight-decay <float>`: Default: 0.01.
+* `--max-grad-norm <float>`: Default: 1.0.
+* `--training-arg <list[str]>`: Any other transformers TrainingArguments setting, as KEY=VALUE (JSON value). Repeatable, e.g. --training-arg adam_beta2=0.98.
+* `--seed <int>`: Default: 42.
+* `--epochs, --num-train-epochs <float>`: Passes over the data. Default: 1.
+* `--max-steps <int>`: Total optimizer steps; overrides --epochs.
+* `--lr-scheduler-type <str>`: linear, cosine, constant_with_warmup, ... Default: linear.
+* `--warmup-steps <int>`: Warmup steps. Default: --warmup-ratio of the total steps.
+* `--warmup-ratio <float>`: Warmup as a fraction of the total steps, when --warmup-steps is unset. Default: 0.05.
+* `--evals-per-epoch <int>`: Evaluate and checkpoint this many times per epoch. Default: 4.
+* `--eval-steps <int>`: Evaluate every N steps (overrides --evals-per-epoch).
+* `--save-steps <int>`: Checkpoint every N steps (overrides --evals-per-epoch).
+* `--logging-steps <int>`: Default: 100.
+* `--save-total-limit <int>`: Checkpoints to keep. Default: 3.
+* `--resume / --no-resume`: Resume from the latest checkpoint in the output dir.
+* `--resume-from <str>`: Resume from this checkpoint folder.
+* `--bf16 / --no-bf16`: Default: on when the GPU supports it.
+* `--tf32 / --no-tf32`: Default: on for Ampere or newer GPUs.
+* `--torch-compile / --no-torch-compile`: Compile the model with torch.compile.
+* `--dataloader-num-workers <int>`
+* `-o, --output-dir <str>`
+* `--report-to <str>`: Comma-separated loggers: none, wandb, tensorboard, ... Default: none.
+* `--push-to-hub / --no-push-to-hub`: Upload the result to the HF Hub.
+* `--hub-repo-id <str>`: Hub model repo, e.g. user/my-model. Checkpoints are pushed as they are saved.
 * `--private / --public`: Hub repo visibility.
 * `--print-config`: Print the resolved config as JSON and exit.
 * `--help`: Show this message and exit.
