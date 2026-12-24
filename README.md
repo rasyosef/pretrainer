@@ -51,20 +51,63 @@ pip install git+https://github.com/rasyosef/pretrainer.git
 
 Then run the whole pipeline on [TinyStories](https://huggingface.co/datasets/roneneldan/TinyStories), a dataset of short English stories that needs no setup. A GPU is recommended for the two training steps.
 
+The commands below use `\` to continue lines, which is for bash. In PowerShell, use a backtick (`` ` ``) instead.
+
+**1. Train a tokenizer**
+
 ```bash
-# 1. train a tokenizer
-pretrainer tokenizer train --dataset roneneldan/TinyStories --vocab-size 8192 --max-docs 100000
+pretrainer tokenizer train \
+    --model-type modernbert \
+    --dataset roneneldan/TinyStories \
+    --vocab-size 8192 \
+    --max-docs 100000
+```
 
-# 2. tokenize the text and pack it into 128- and 512-token chunks
-pretrainer data prepare --dataset roneneldan/TinyStories --tokenizer ./tokenizer --max-docs 100000 \
-    --chunk-sizes 128,512 --validation-size 0.01
+**2. Tokenize the text and pack it into 128- and 512-token chunks**
 
-# 3. create a new model that fits the tokenizer
-pretrainer model init --tokenizer ./tokenizer --model-size small -o model
+```bash
+pretrainer data prepare \
+    --dataset roneneldan/TinyStories \
+    --tokenizer ./tokenizer \
+    --max-docs 100000 \
+    --chunk-sizes 128,512 \
+    --validation-size 0.01
+```
 
-# 4. pretrain at 128 tokens, then extend the context to 512
-pretrainer train mlm --model model --data data/chunk_128 -o mlm-128
-pretrainer train mlm --model mlm-128 --data data/chunk_512 --lr 2e-4 -o mlm-512
+**3. Create a new model that fits the tokenizer**
+
+```bash
+pretrainer model init \
+    --tokenizer ./tokenizer \
+    --model-type modernbert \
+    --model-size small \
+    -o model
+```
+
+**4. Pretrain at 128 tokens**
+
+```bash
+pretrainer train mlm \
+    --model model \
+    --data data/chunk_128 \
+    --epochs 1 \
+    --batch-size 128 \
+    --lr 5e-4 \
+    --warmup-steps 100 \
+    -o mlm-128
+```
+
+**5. Extend the context to 512 tokens**
+
+```bash
+pretrainer train mlm \
+    --model mlm-128 \
+    --data data/chunk_512 \
+    --epochs 1 \
+    --batch-size 32 \
+    --lr 2e-4 \
+    --warmup-steps 100 \
+    -o mlm-512
 ```
 
 Ask your new model to fill in a blank:
